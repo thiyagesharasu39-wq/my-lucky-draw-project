@@ -55,6 +55,7 @@ export class AdminWinnersComponent {
   editSelectedFileName = '';
   editStatusMessage = '';
   isEditSuccess = false;
+  isExportingPDF = false;
 
   // Box Config State
   showAddBoxModal = false;
@@ -493,8 +494,6 @@ export class AdminWinnersComponent {
       this.isEditSuccess = false;
     }
   }
-
-  public isExportingPDF: boolean = false;
 
   async exportPDF() {
     this.isExportingPDF = true;
