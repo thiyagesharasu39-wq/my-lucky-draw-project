@@ -1,0 +1,103 @@
+.reveal-container {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  padding: var(--space-lg);
+  overflow: hidden;
+  position: relative;
+}
+
+.animation-wrapper {
+  width: 100%;
+}
+
+.large-gift-box {
+  font-size: 8rem;
+  position: relative;
+  transition: transform var(--transition-normal);
+}
+
+.sparkles {
+  position: absolute;
+  top: -20px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 3rem;
+  opacity: 0;
+  transition: opacity 0.5s ease-in-out;
+}
+
+/* Shaking State */
+.shaking .large-gift-box {
+  animation: intense-shake 0.5s ease-in-out infinite;
+}
+
+@keyframes intense-shake {
+  0% { transform: translate(0, 0) rotate(0deg); }
+  25% { transform: translate(5px, 5px) rotate(5deg); }
+  50% { transform: translate(0, 0) rotate(0deg); }
+  75% { transform: translate(-5px, 5px) rotate(-5deg); }
+  100% { transform: translate(0, 0) rotate(0deg); }
+}
+
+/* Opening State */
+.opening .large-gift-box {
+  transform: scale(1.2);
+}
+
+.opening .sparkles {
+  opacity: 1;
+  animation: burst 1s ease-out forwards;
+}
+
+@keyframes burst {
+  0% { transform: translateX(-50%) translateY(0) scale(0.5); opacity: 1; }
+  100% { transform: translateX(-50%) translateY(-100px) scale(2); opacity: 0; }
+}
+
+/* Revealed Result State */
+.result-wrapper {
+  width: 100%;
+  animation: fade-in 0.8s ease-out;
+}
+
+@keyframes fade-in {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.result-card {
+  width: 100%;
+  padding: var(--space-xl) var(--space-lg);
+  border-radius: var(--radius-xl);
+}
+
+.success-icon {
+  font-size: 4rem;
+}
+
+.title {
+  font-size: 2rem;
+  font-weight: 800;
+  color: var(--color-primary);
+}
+
+.result-box {
+  background: rgba(99, 102, 241, 0.1);
+  border: 2px dashed var(--color-primary);
+  padding: var(--space-lg);
+  border-radius: var(--radius-lg);
+}
+
+.result-text {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: #fff;
+}
+
+.confirmation-text {
+  font-size: 0.875rem;
+  color: var(--color-text-muted);
+}

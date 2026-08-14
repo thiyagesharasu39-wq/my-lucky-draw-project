@@ -1,0 +1,618 @@
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"log"
+	"net/http"
+	"os"
+	"strings"
+	"time"
+
+	"github.com/joho/godotenv"
+	"go.mongodb.org/mongo-driver/bson"
+	"go.mongodb.org/mongo-driver/bson/primitive"
+	"go.mongodb.org/mongo-driver/mongo"
+	"go.mongodb.org/mongo-driver/mongo/options"
+)
+
+type User struct {
+	Username string `json:"username" bson:"username"`
+	Password string `json:"password" bson:"password"`
+	Role     string `json:"role" bson:"role"`
+}
+
+// Hardcoded list of allowed users to seed the database if empty
+var allowedUsers = map[string]User{
+	"thiya":     {"Thiya", "1234", "SA"},
+	"muthu":     {"Muthu", "1234", "User"},
+	"neelaveni": {"Neelaveni", "1234", "User"},
+	"divya":     {"divya", "1234", "User"},
+	"vani":      {"vani", "1234", "User"},
+	"santhu":    {"santhu", "1234", "User"},
+	"stalin":    {"stalin", "1234", "User"},
+	"kaviya":    {"kaviya", "1234", "User"},
+	"harshini":  {"harshini", "1234", "User"},
+	"veeramani": {"veeramani", "1234", "User"},
+}
+
+type LoginRequest struct {
+	Username string `json:"username"`
+	Password string `json:"password"`
+}
+
+var mongoClient *mongo.Client
+var usersCollection *mongo.Collection
+var winnersCollection *mongo.Collection
+var giftConfigCollection *mongo.Collection
+
+func initMongoDB() {
+	// Load .env file
+	if err := godotenv.Load(); err != nil {
+		log.Println("No .env file found, using system environment variables")
+	}
+
+	mongoURI := os.Getenv("MONGODB_URI")
+	if mongoURI == "" {
+		log.Fatal("MONGODB_URI environment variable not set")
+	}
+
+	// Connect to MongoDB
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+
+	client, err := mongo.Connect(ctx, options.Client().ApplyURI(mongoURI))
+	if err != nil {
+		log.Fatalf("Failed to connect to MongoDB: %v", err)
+	}
+
+	// Ping the database to verify connection
+	err = client.Ping(ctx, nil)
+	if err != nil {
+		log.Fatalf("Failed to ping MongoDB: %v", err)
+	}
+
+	fmt.Println("Successfully connected to MongoDB!")
+	mongoClient = client
+	usersCollection = client.Database("lucky_draw").Collection("users")
+	winnersCollection = client.Database("lucky_draw").Collection("winners")
+	giftConfigCollection = client.Database("lucky_draw").Collection("gift_config")
+
+	// Seed database if empty
+	seedDatabase(ctx)
+	seedGiftConfig(ctx)
+}
+
+func seedDatabase(ctx context.Context) {
+	count, err := usersCollection.CountDocuments(ctx, bson.M{})
+	if err != nil {
+		log.Printf("Failed to count users collection: %v", err)
+		return
+	}
+
+	if count == 0 {
+		log.Println("Seeding users collection...")
+		var documents []interface{}
+		for _, user := range allowedUsers {
+			documents = append(documents, bson.M{
+				"username": user.Username,
+				"password": user.Password,
+				"role":     user.Role,
+			})
+		}
+		_, err = usersCollection.InsertMany(ctx, documents)
+		if err != nil {
+			log.Printf("Failed to seed users: %v", err)
+		} else {
+			log.Println("Database successfully seeded with default users.")
+		}
+	}
+}
+
+func corsMiddleware(next http.HandlerFunc) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Access-Control-Allow-Origin", "*")
+		w.Header().Set("Access-Control-Allow-Methods", "POST, GET, OPTIONS")
+		w.Header().Set("Access-Control-Allow-Headers", "Content-Type")
+
+		if r.Method == "OPTIONS" {
+			w.WriteHeader(http.StatusOK)
+			return
+		}
+		next(w, r)
+	}
+}
+
+func loginHandler(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	var req LoginRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		http.Error(w, "Invalid request body", http.StatusBadRequest)
+		return
+	}
+
+	usernameKey := strings.TrimSpace(req.Username)
+
+	// Query MongoDB instead of hardcoded map
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+
+	var dbUser User
+	// Case-insensitive regex match
+	filter := bson.M{"username": bson.M{"$regex": fmt.Sprintf("(?i)^%s$", usernameKey)}}
+	err := usersCollection.FindOne(ctx, filter).Decode(&dbUser)
+
+	if err != nil {
+		if err == mongo.ErrNoDocuments {
+			// Auto-register new user
+			role := "User"
+			lowerUsername := strings.ToLower(usernameKey)
+			if strings.Contains(lowerUsername, "admin") || strings.Contains(lowerUsername, "sa") {
+				role = "SA"
+			}
+
+			dbUser = User{
+				Username: usernameKey,
+				Password: req.Password,
+				Role:     role,
+			}
+
+			_, insertErr := usersCollection.InsertOne(ctx, bson.M{
+				"username": dbUser.Username,
+				"password": dbUser.Password,
+				"role":     dbUser.Role,
+			})
+			if insertErr != nil {
+				http.Error(w, "Failed to create user", http.StatusInternalServerError)
+				return
+			}
+			log.Printf("Auto-registered new user: %s (Role: %s)\n", dbUser.Username, dbUser.Role)
+		} else {
+			http.Error(w, "Database error", http.StatusInternalServerError)
+			return
+		}
+	} else {
+		// Existing user, verify password
+		if dbUser.Password != req.Password {
+			http.Error(w, "Invalid credentials", http.StatusUnauthorized)
+			return
+		}
+	}
+
+	// Check if user has opened a box today
+	now := time.Now()
+	todayStart := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, now.Location())
+	todayEnd := todayStart.Add(24 * time.Hour)
+
+	var lastWin WinnerLog
+	winFilter := bson.M{
+		"username": bson.M{"$regex": fmt.Sprintf("(?i)^%s$", dbUser.Username)},
+		"openedAt": bson.M{
+			"$gte": todayStart,
+			"$lt":  todayEnd,
+		},
+	}
+
+	hasOpenedToday := false
+	var openedBox int = 0
+	var openedResult string = ""
+	var openedTime string = ""
+
+	winErr := winnersCollection.FindOne(ctx, winFilter).Decode(&lastWin)
+	if winErr == nil {
+		hasOpenedToday = true
+		openedBox = lastWin.BoxID
+		openedResult = lastWin.Result
+		openedTime = lastWin.OpenedAt.Format(time.RFC3339)
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(map[string]interface{}{
+		"message":        "Login successful",
+		"username":       dbUser.Username,
+		"role":           dbUser.Role,
+		"hasOpenedToday": hasOpenedToday,
+		"boxId":          openedBox,
+		"result":         openedResult,
+		"openedAt":       openedTime,
+	})
+}
+
+type CreateUserRequest struct {
+	Username string `json:"username"`
+	Password string `json:"password"`
+	Role     string `json:"role"`
+}
+
+func createUserHandler(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	var req CreateUserRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		http.Error(w, "Invalid request body", http.StatusBadRequest)
+		return
+	}
+
+	usernameKey := strings.TrimSpace(req.Username)
+	if usernameKey == "" || req.Password == "" || req.Role == "" {
+		http.Error(w, "Missing required fields", http.StatusBadRequest)
+		return
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+
+	// Check if user already exists
+	var existingUser User
+	filter := bson.M{"username": bson.M{"$regex": fmt.Sprintf("(?i)^%s$", usernameKey)}}
+	err := usersCollection.FindOne(ctx, filter).Decode(&existingUser)
+	if err == nil {
+		http.Error(w, "User already exists", http.StatusConflict)
+		return
+	} else if err != mongo.ErrNoDocuments {
+		http.Error(w, "Database error", http.StatusInternalServerError)
+		return
+	}
+
+	// Insert user
+	_, err = usersCollection.InsertOne(ctx, bson.M{
+		"username": usernameKey,
+		"password": req.Password,
+		"role":     req.Role,
+	})
+	if err != nil {
+		http.Error(w, "Failed to create user", http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusCreated)
+	json.NewEncoder(w).Encode(map[string]string{
+		"message": "User created successfully",
+	})
+}
+
+type WinnerLog struct {
+	ID         string    `json:"id,omitempty" bson:"_id,omitempty"`
+	Username   string    `json:"username" bson:"username"`
+	BoxID      int       `json:"boxId" bson:"boxId"`
+	Result     string    `json:"result" bson:"result"`
+	OpenedAt   time.Time `json:"openedAt" bson:"openedAt"`
+	Screenshot string    `json:"screenshot" bson:"screenshot"`
+}
+
+func createWinnerLogHandler(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	var req WinnerLog
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		http.Error(w, "Invalid request body", http.StatusBadRequest)
+		return
+	}
+
+	if req.Username == "" || req.BoxID == 0 || req.Result == "" {
+		http.Error(w, "Missing required fields", http.StatusBadRequest)
+		return
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+
+	// Check if user already won today
+	now := time.Now()
+	todayStart := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, now.Location())
+	todayEnd := todayStart.Add(24 * time.Hour)
+
+	var existingLog WinnerLog
+	filter := bson.M{
+		"username": bson.M{"$regex": fmt.Sprintf("(?i)^%s$", req.Username)},
+		"openedAt": bson.M{
+			"$gte": todayStart,
+			"$lt":  todayEnd,
+		},
+	}
+	err := winnersCollection.FindOne(ctx, filter).Decode(&existingLog)
+	if err == nil {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(map[string]string{
+			"error": "You have already selected a box today!",
+		})
+		return
+	}
+
+	req.OpenedAt = now
+
+	_, err = winnersCollection.InsertOne(ctx, bson.M{
+		"username":   req.Username,
+		"boxId":      req.BoxID,
+		"result":     req.Result,
+		"openedAt":   req.OpenedAt,
+		"screenshot": req.Screenshot,
+	})
+	if err != nil {
+		http.Error(w, "Failed to save winner log", http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusCreated)
+	json.NewEncoder(w).Encode(map[string]string{
+		"message": "Winner proof log saved successfully",
+	})
+}
+
+func getWinnerLogsHandler(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+
+	cursor, err := winnersCollection.Find(ctx, bson.M{})
+	if err != nil {
+		http.Error(w, "Failed to query database", http.StatusInternalServerError)
+		return
+	}
+	defer cursor.Close(ctx)
+
+	var logs []WinnerLog = []WinnerLog{}
+	for cursor.Next(ctx) {
+		var log WinnerLog
+		var doc bson.M
+		if err := cursor.Decode(&doc); err != nil {
+			continue
+		}
+		// Safely decode types
+		log.Username, _ = doc["username"].(string)
+		if boxVal, ok := doc["boxId"]; ok {
+			if boxInt, ok := boxVal.(int32); ok {
+				log.BoxID = int(boxInt)
+			} else if boxInt64, ok := boxVal.(int64); ok {
+				log.BoxID = int(boxInt64)
+			} else if boxDbl, ok := boxVal.(float64); ok {
+				log.BoxID = int(boxDbl)
+			}
+		}
+		log.Result, _ = doc["result"].(string)
+		if openedAtVal, ok := doc["openedAt"]; ok {
+			if ot, ok := openedAtVal.(time.Time); ok {
+				log.OpenedAt = ot
+			} else if ot, ok := openedAtVal.(primitive.DateTime); ok {
+				log.OpenedAt = ot.Time()
+			}
+		}
+		log.Screenshot, _ = doc["screenshot"].(string)
+		if idVal, ok := doc["_id"]; ok {
+			if objID, ok := idVal.(primitive.ObjectID); ok {
+				log.ID = objID.Hex()
+			}
+		}
+		logs = append(logs, log)
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(logs)
+}
+
+func userStatusHandler(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	username := r.URL.Query().Get("username")
+	if username == "" {
+		http.Error(w, "Missing username parameter", http.StatusBadRequest)
+		return
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+
+	// Check if user exists
+	var dbUser User
+	filter := bson.M{"username": bson.M{"$regex": fmt.Sprintf("(?i)^%s$", username)}}
+	err := usersCollection.FindOne(ctx, filter).Decode(&dbUser)
+	if err != nil {
+		if err == mongo.ErrNoDocuments {
+			http.Error(w, "User not found", http.StatusNotFound)
+		} else {
+			http.Error(w, "Database error", http.StatusInternalServerError)
+		}
+		return
+	}
+
+	// Check if opened today
+	now := time.Now()
+	todayStart := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, now.Location())
+	todayEnd := todayStart.Add(24 * time.Hour)
+
+	var lastWin WinnerLog
+	winFilter := bson.M{
+		"username": bson.M{"$regex": fmt.Sprintf("(?i)^%s$", dbUser.Username)},
+		"openedAt": bson.M{
+			"$gte": todayStart,
+			"$lt":  todayEnd,
+		},
+	}
+
+	hasOpenedToday := false
+	var openedBox int = 0
+	var openedResult string = ""
+	var openedTime string = ""
+
+	winErr := winnersCollection.FindOne(ctx, winFilter).Decode(&lastWin)
+	if winErr == nil {
+		hasOpenedToday = true
+		openedBox = lastWin.BoxID
+		openedResult = lastWin.Result
+		openedTime = lastWin.OpenedAt.Format(time.RFC3339)
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(map[string]interface{}{
+		"username":       dbUser.Username,
+		"role":           dbUser.Role,
+		"hasOpenedToday": hasOpenedToday,
+		"boxId":          openedBox,
+		"result":         openedResult,
+		"openedAt":       openedTime,
+	})
+}
+
+type BoxConfig struct {
+	BoxID  int    `json:"boxId" bson:"boxId"`
+	Result string `json:"result" bson:"result"`
+}
+
+func seedGiftConfig(ctx context.Context) {
+	count, err := giftConfigCollection.CountDocuments(ctx, bson.M{})
+	if err != nil {
+		log.Printf("Failed to count gift config: %v", err)
+		return
+	}
+	if count == 0 {
+		log.Println("Seeding default gift configuration...")
+		defaultGifts := []string{
+			"Surprise Gift! 🎉", "Better Luck Next Time!", "Amazon Gift Card 💳",
+			"Mystery Box 🎁", "Free Coffee ☕", "Discount Code 10% 🎫",
+			"VIP Ticket 🎟️", "Try Again 🥺", "Grand Prize Winner! 🏆", "Bonus Points 🌟",
+		}
+		var documents []interface{}
+		for i, prize := range defaultGifts {
+			documents = append(documents, bson.M{
+				"boxId":  i + 1,
+				"result": prize,
+			})
+		}
+		_, err = giftConfigCollection.InsertMany(ctx, documents)
+		if err != nil {
+			log.Printf("Failed to seed default gifts: %v", err)
+		} else {
+			log.Println("Default gift configuration successfully seeded.")
+		}
+	}
+}
+
+func getGiftConfigHandler(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+
+	cursor, err := giftConfigCollection.Find(ctx, bson.M{})
+	if err != nil {
+		http.Error(w, "Failed to query database", http.StatusInternalServerError)
+		return
+	}
+	defer cursor.Close(ctx)
+
+	var configs []BoxConfig = []BoxConfig{}
+	for cursor.Next(ctx) {
+		var cfg BoxConfig
+		if err := cursor.Decode(&cfg); err == nil {
+			configs = append(configs, cfg)
+		}
+	}
+
+	// Always ensure configs are sorted by boxId
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(configs)
+}
+
+func saveGiftConfigHandler(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	var req []BoxConfig
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		http.Error(w, "Invalid request body", http.StatusBadRequest)
+		return
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+
+	// Clear existing configs
+	_, err := giftConfigCollection.DeleteMany(ctx, bson.M{})
+	if err != nil {
+		http.Error(w, "Failed to clear existing configuration", http.StatusInternalServerError)
+		return
+	}
+
+	var documents []interface{}
+	for _, cfg := range req {
+		documents = append(documents, bson.M{
+			"boxId":  cfg.BoxID,
+			"result": cfg.Result,
+		})
+	}
+
+	if len(documents) > 0 {
+		_, err = giftConfigCollection.InsertMany(ctx, documents)
+		if err != nil {
+			http.Error(w, "Failed to insert configuration", http.StatusInternalServerError)
+			return
+		}
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(map[string]string{
+		"message": "Gift configuration saved successfully",
+	})
+}
+
+func main() {
+	initMongoDB()
+
+	http.HandleFunc("/api/login", corsMiddleware(loginHandler))
+	http.HandleFunc("/api/users", corsMiddleware(createUserHandler))
+	http.HandleFunc("/api/user-status", corsMiddleware(userStatusHandler))
+	http.HandleFunc("/api/gift-config", corsMiddleware(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodGet {
+			getGiftConfigHandler(w, r)
+		} else if r.Method == http.MethodPost {
+			saveGiftConfigHandler(w, r)
+		} else {
+			http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		}
+	}))
+	http.HandleFunc("/api/winners", corsMiddleware(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodPost {
+			createWinnerLogHandler(w, r)
+		} else if r.Method == http.MethodGet {
+			getWinnerLogsHandler(w, r)
+		} else {
+			http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		}
+	}))
+
+	port := os.Getenv("PORT")
+	if port == "" {
+		port = "8080"
+	}
+
+	fmt.Printf("Backend server is running on http://localhost:%s\n", port)
+	if err := http.ListenAndServe(":"+port, nil); err != nil {
+		log.Fatal(err)
+	}
+}

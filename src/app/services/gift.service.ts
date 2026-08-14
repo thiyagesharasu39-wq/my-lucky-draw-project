@@ -1,0 +1,189 @@
+import { Injectable, signal } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { environment } from '../../environments/environment';
+import { firstValueFrom } from 'rxjs';
+import { AuthService } from './auth.service';
+
+export interface GiftBox {
+  id: number;
+  isOpen: boolean;
+  isOpening: boolean;
+  result?: string;
+}
+
+export interface ActivityLog {
+  userName: string;
+  boxId: number;
+  result: string;
+  openedAt: string;
+  screenshot?: string;
+}
+
+@Injectable({
+  providedIn: 'root'
+})
+export class GiftService {
+  boxes = signal<GiftBox[]>([]);
+  activityLogs = signal<ActivityLog[]>([]);
+  
+  // Default gifts if not configured
+  private defaultGifts = [
+    'Surprise Gift! 🎉', 'Better Luck Next Time!', 'Amazon Gift Card 💳',
+    'Mystery Box 🎁', 'Free Coffee ☕', 'Discount Code 10% 🎫',
+    'VIP Ticket 🎟️', 'Try Again 🥺', 'Grand Prize Winner! 🏆', 'Bonus Points 🌟'
+  ];
+
+  constructor(
+    private authService: AuthService,
+    private http: HttpClient
+  ) {
+    this.loadBoxes();
+    this.loadLogs();
+  }
+
+  saveWinnerProof(username: string, boxId: number, result: string, screenshot: string): Promise<void> {
+    const url = `${environment.backendUrl}/api/winners`;
+    const body = { username, boxId, result, screenshot };
+    return firstValueFrom(this.http.post<any>(url, body)).then(() => {});
+  }
+
+  getWinnerLogs(): Promise<any[]> {
+    const url = `${environment.backendUrl}/api/winners`;
+    return firstValueFrom(this.http.get<any[]>(url));
+  }
+
+  // --- Admin Methods ---
+
+  async saveAdminConfig(boxCount: number, customPrizes: string[]): Promise<void> {
+    const newBoxesConfig = Array.from({ length: boxCount }, (_, i) => ({
+      boxId: i + 1,
+      result: customPrizes[i] || this.defaultGifts[i % this.defaultGifts.length]
+    }));
+
+    const url = `${environment.backendUrl}/api/gift-config`;
+    try {
+      await firstValueFrom(this.http.post(url, newBoxesConfig));
+      
+      const boxesState: GiftBox[] = newBoxesConfig.map(c => ({
+        id: c.boxId,
+        isOpen: false,
+        isOpening: false,
+        result: c.result
+      }));
+      this.boxes.set(boxesState);
+      this.saveBoxes();
+      
+      this.activityLogs.set([]);
+      this.saveLogs();
+    } catch (err) {
+      console.error('Failed to save config to database', err);
+      throw new Error('Failed to save configuration to database.');
+    }
+  }
+
+  // --- User Methods ---
+
+  async loadBoxes() {
+    const url = `${environment.backendUrl}/api/gift-config`;
+    try {
+      const config = await firstValueFrom(this.http.get<{ boxId: number; result: string }[]>(url));
+      
+      const savedLocal = localStorage.getItem('gift_surprise_boxes');
+      const localState: GiftBox[] = savedLocal ? JSON.parse(savedLocal) : [];
+
+      const mergedBoxes: GiftBox[] = config.map(c => {
+        const match = localState.find(l => l.id === c.boxId);
+        return {
+          id: c.boxId,
+          isOpen: match ? match.isOpen : false,
+          isOpening: false,
+          result: c.result
+        };
+      });
+
+      this.boxes.set(mergedBoxes);
+      this.saveBoxes();
+    } catch (err) {
+      console.error('Failed to load gift config from database', err);
+      const saved = localStorage.getItem('gift_surprise_boxes');
+      if (saved) {
+        this.boxes.set(JSON.parse(saved));
+      } else {
+        const defaultBoxes: GiftBox[] = this.defaultGifts.map((prize, i) => ({
+          id: i + 1,
+          isOpen: false,
+          isOpening: false,
+          result: prize
+        }));
+        this.boxes.set(defaultBoxes);
+      }
+    }
+  }
+
+  private saveBoxes() {
+    localStorage.setItem('gift_surprise_boxes', JSON.stringify(this.boxes()));
+  }
+
+  private loadLogs() {
+    const saved = localStorage.getItem('gift_surprise_logs');
+    if (saved) {
+      this.activityLogs.set(JSON.parse(saved));
+    }
+  }
+
+  private saveLogs() {
+    localStorage.setItem('gift_surprise_logs', JSON.stringify(this.activityLogs()));
+  }
+
+  selectBox(boxId: number): Promise<string> {
+    return new Promise((resolve, reject) => {
+      const user = this.authService.currentUser();
+      
+      if (!user) {
+        reject('User not logged in');
+        return;
+      }
+      
+      if (user.hasOpened) {
+        reject('You have already opened a gift!');
+        return;
+      }
+
+      // Start opening animation state
+      this.boxes.update(boxes => boxes.map(b => b.id === boxId ? { ...b, isOpening: true } : b));
+
+      setTimeout(() => {
+        // Find what prize was actually assigned to this box
+        const targetBox = this.boxes().find(b => b.id === boxId);
+        const result = targetBox?.result || 'Unknown Prize';
+        
+        const timestamp = new Date().toISOString();
+
+        // Update user state
+        this.authService.updateUser({
+          selectedBox: boxId,
+          hasOpened: true,
+          openedAt: timestamp,
+          result
+        });
+
+        // Add to activity log (the "screenshot" for the admin)
+        this.activityLogs.update(logs => [...logs, {
+          userName: user.name,
+          boxId,
+          result,
+          openedAt: timestamp
+        }]);
+        this.saveLogs();
+
+        // Reveal all boxes
+        this.boxes.update(boxes => 
+          boxes.map(box => ({ ...box, isOpening: false, isOpen: true }))
+        );
+        this.saveBoxes(); // Persist that these boxes were opened
+
+        resolve(result);
+      }, 3000);
+    });
+  }
+}

@@ -1,0 +1,111 @@
+.login-container {
+  min-height: 100vh;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-lg);
+  overflow: hidden;
+}
+
+.background-decorations {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.glow-orb {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(60px);
+  opacity: 0.5;
+  animation: float 10s ease-in-out infinite alternate;
+}
+
+.orb-1 {
+  width: 250px;
+  height: 250px;
+  background: var(--color-primary);
+  top: -50px;
+  left: -100px;
+}
+
+.orb-2 {
+  width: 200px;
+  height: 200px;
+  background: var(--color-secondary);
+  bottom: 10%;
+  right: -50px;
+  animation-delay: -5s;
+}
+
+@keyframes float {
+  0% { transform: translateY(0) scale(1); }
+  100% { transform: translateY(30px) scale(1.1); }
+}
+
+.content {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+}
+
+.brand-logo {
+  width: 130px;
+  height: 130px;
+  object-fit: contain;
+  margin-bottom: var(--space-sm);
+  filter: drop-shadow(0 0 10px rgba(229, 193, 88, 0.3));
+}
+
+.app-title {
+  font-size: 2.5rem;
+  font-weight: 800;
+  background: var(--gradient-primary);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.subtitle {
+  font-size: 1.125rem;
+}
+
+.login-form {
+  padding: var(--space-lg);
+  border-radius: var(--radius-lg);
+  margin-top: auto;
+  margin-bottom: 20vh;
+}
+
+.input-group label {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--color-text-muted);
+  margin-bottom: var(--space-xs);
+}
+
+.input-group input {
+  background: #0e1e33;
+  border: 1px solid var(--color-border);
+  color: var(--color-text-main);
+  padding: 1rem;
+  border-radius: var(--radius-md);
+  font-size: 1.125rem;
+  outline: none;
+  transition: all var(--transition-fast);
+}
+
+.input-group input:focus {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.2);
+}
+
+.error-msg {
+  color: var(--color-secondary);
+  font-size: 0.875rem;
+  margin-top: var(--space-xs);
+}

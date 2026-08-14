@@ -1,0 +1,40 @@
+<div class="reveal-container" [ngClass]="animationState">
+  <div class="brand-header flex-row align-center">
+    <img src="/logo.png" alt="Nithi Maram Logo" class="brand-logo-small">
+    <span class="brand-name-small">Nithi Maram 2.0</span>
+  </div>
+  
+  <!-- Animation State -->
+  <div class="animation-wrapper flex-col flex-center" *ngIf="animationState !== 'revealed'">
+    <h2 class="animation-title mb-lg">Opening Gift Box #{{ selectedBoxId }}...</h2>
+    
+    <div class="large-gift-box">
+      <div class="lid"></div>
+      <div class="box">🎁</div>
+      <div class="sparkles">✨</div>
+    </div>
+  </div>
+
+  <!-- Revealed Result State -->
+  <div class="result-wrapper flex-col flex-center" *ngIf="animationState === 'revealed'">
+    
+    <div class="confetti-bg">
+      <div class="confetti"></div><div class="confetti"></div><div class="confetti"></div>
+    </div>
+    
+    <div class="result-card glass-panel text-center">
+      <div class="success-icon mb-sm">🎉</div>
+      <h2 class="title text-primary">Congratulations, {{ user?.name }}!</h2>
+      <p class="subtitle text-muted mt-sm">You received:</p>
+      
+      <div class="result-box mt-md mb-lg">
+        <h3 class="result-text">{{ user?.result }}</h3>
+      </div>
+      
+      <p class="confirmation-text mt-sm mb-lg">Your surprise has been successfully recorded on {{ user?.openedAt | date:'medium' }}.</p>
+      
+      <button class="btn btn-primary" (click)="goSelection()">View All Gifts</button>
+      <button class="btn btn-secondary mt-sm" (click)="goHome()">Go Home</button>
+    </div>
+  </div>
+</div>

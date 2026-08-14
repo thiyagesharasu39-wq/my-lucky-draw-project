@@ -1,0 +1,43 @@
+<div class="login-container">
+  <div class="background-decorations">
+    <div class="glow-orb orb-1"></div>
+    <div class="glow-orb orb-2"></div>
+  </div>
+
+  <div class="content flex-col">
+    <div class="header text-center mt-xl">
+      <img src="/logo.png" alt="Nithi Maram Logo" class="brand-logo mb-sm">
+      <h1 class="app-title">Nithi Maram 2.0</h1>
+      <p class="subtitle text-muted mt-sm">Siru Semipu - Gift Surprise</p>
+    </div>
+
+    <div class="login-form glass-panel flex-col mt-xl">
+      <div class="input-group flex-col">
+        <label for="nameInput">Username</label>
+        <input 
+          type="text" 
+          id="nameInput" 
+          [(ngModel)]="userName" 
+          (keyup.enter)="onLogin()"
+          placeholder="e.g. thiya" 
+          autocomplete="off">
+      </div>
+
+      <div class="input-group flex-col mt-md">
+        <label for="passwordInput">Password</label>
+        <input 
+          type="password" 
+          id="passwordInput" 
+          [(ngModel)]="password" 
+          (keyup.enter)="onLogin()"
+          placeholder="Enter password" 
+          autocomplete="off">
+        <span class="error-msg" *ngIf="errorMessage">{{ errorMessage }}</span>
+      </div>
+
+      <button class="btn btn-primary mt-lg" (click)="onLogin()">
+        Continue
+      </button>
+    </div>
+  </div>
+</div>

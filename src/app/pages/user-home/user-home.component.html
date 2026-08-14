@@ -1,0 +1,27 @@
+<div class="home-container" *ngIf="user">
+  <div class="brand-header flex-row align-center">
+    <img src="/logo.png" alt="Nithi Maram Logo" class="brand-logo-small">
+    <span class="brand-name-small">Nithi Maram 2.0</span>
+  </div>
+
+  <div class="greeting-section flex-col mt-lg">
+    <div class="avatar-placeholder">
+      {{ user.name.charAt(0).toUpperCase() }}
+    </div>
+    
+    <h1 class="greeting-title">Hi, {{ user.name }}! 👋</h1>
+    <p class="greeting-subtitle text-muted mt-sm">Your surprise is waiting for you.</p>
+  </div>
+
+  <div class="action-section flex-col flex-center mt-xl glass-panel">
+    <div class="gift-illustration">
+      🎁
+    </div>
+    
+    <button class="btn btn-primary pulse-btn mt-lg" (click)="openGiftSelection()">
+      Open Your Gift
+    </button>
+    
+    <p class="hint-text text-muted mt-md">You can choose only one gift box.</p>
+  </div>
+</div>

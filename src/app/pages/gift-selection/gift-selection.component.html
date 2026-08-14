@@ -1,0 +1,53 @@
+<div class="selection-container">
+  <div class="brand-header flex-row align-center">
+    <img src="/logo.png" alt="Nithi Maram Logo" class="brand-logo-small">
+    <span class="brand-name-small">Nithi Maram 2.0</span>
+  </div>
+
+  <div class="header text-center mt-sm">
+    <h2 class="title">Choose Your Surprise 🎁</h2>
+    <p class="subtitle text-muted mt-xs">Choose one box carefully. You only get one chance!</p>
+  </div>
+
+  <div class="already-opened-banner glass-panel mt-md text-center" *ngIf="hasOpened()">
+    <p class="warning-text">⚠️ You have already selected a box today! Try again tomorrow.</p>
+  </div>
+
+  <div class="gift-grid mt-lg">
+    <div class="gift-card glass-panel" 
+         *ngFor="let box of boxes()" 
+         [class.opened]="box.isOpen"
+         [class.disabled]="hasOpened()"
+         (click)="onBoxClick(box.id)">
+      
+      <!-- Show closed box -->
+      <ng-container *ngIf="!box.isOpen">
+        <div class="gift-icon">🎁</div>
+        <div class="gift-number">Gift {{ box.id }}</div>
+      </ng-container>
+
+      <!-- Show opened box result -->
+      <ng-container *ngIf="box.isOpen">
+        <div class="gift-icon opened-icon">🎉</div>
+        <div class="gift-result-text">{{ box.result }}</div>
+      </ng-container>
+
+    </div>
+  </div>
+
+  <!-- Bottom Sheet Modal for Confirmation -->
+  <div class="bottom-sheet-overlay" [class.active]="selectedBoxToConfirm() !== null">
+    <div class="bottom-sheet glass-panel" *ngIf="selectedBoxToConfirm() !== null">
+      <div class="sheet-header">
+        <h3>Confirm Selection</h3>
+      </div>
+      <div class="sheet-content mt-md mb-lg">
+        <p>Are you sure you want to choose <strong>Gift Box #{{ selectedBoxToConfirm() }}</strong>?</p>
+      </div>
+      <div class="sheet-actions flex-col">
+        <button class="btn btn-primary mb-sm" (click)="confirmSelection()">Yes, Open It</button>
+        <button class="btn btn-secondary" (click)="cancelSelection()">Cancel</button>
+      </div>
+    </div>
+  </div>
+</div>
