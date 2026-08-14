@@ -1,0 +1,87 @@
+.admin-container {
+  min-height: 100vh;
+  padding: var(--spacing-lg);
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.admin-header-bar {
+  padding: var(--spacing-sm) var(--spacing-md);
+  margin-bottom: var(--spacing-lg);
+  border-radius: var(--radius-lg);
+  position: relative;
+  z-index: 1000;
+}
+
+.brand {
+  gap: var(--spacing-sm);
+}
+
+.brand-logo-small {
+  height: 32px;
+  width: auto;
+}
+
+.brand-name-small {
+  font-family: 'Cinzel Decorative', serif;
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--color-primary);
+  text-shadow: 0 0 10px rgba(212, 175, 55, 0.3);
+}
+
+.dropdown-menu-container {
+  position: relative;
+}
+
+.dropdown-content {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  margin-top: 0.5rem;
+  min-width: 200px;
+  display: flex;
+  flex-direction: column;
+  padding: var(--spacing-sm);
+  z-index: 1000;
+  border-radius: var(--radius-md);
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+  border: 1px solid rgba(212, 175, 55, 0.2);
+}
+
+.menu-link {
+  color: var(--color-text-muted);
+  text-decoration: none;
+  font-size: 0.95rem;
+  font-weight: 600;
+  padding: var(--spacing-sm);
+  border-radius: var(--radius-sm);
+  transition: var(--transition-bounce);
+  display: block;
+}
+
+.menu-link:hover {
+  color: var(--color-text-main);
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.menu-link.active {
+  color: var(--color-primary);
+  background: rgba(212, 175, 55, 0.1);
+}
+
+.text-danger {
+  color: #ef4444;
+}
+
+.divider {
+  height: 1px;
+  background: rgba(255, 255, 255, 0.1);
+  margin: var(--spacing-xs) 0;
+}
+
+@media (max-width: 768px) {
+  .admin-header-bar {
+    padding: var(--spacing-sm);
+  }
+}

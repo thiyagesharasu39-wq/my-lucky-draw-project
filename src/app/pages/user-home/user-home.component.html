@@ -1,67 +1,71 @@
 <div class="home-container" *ngIf="user">
-  <div class="brand-header flex-row align-center">
-    <img src="/logo.png" alt="Nithi Maram Logo" class="brand-logo-small">
-    <span class="brand-name-small">Nithi Maram 2.0</span>
+  <div class="brand-header flex-row align-center justify-between">
+    <div class="flex-row align-center gap-xs">
+      <img src="/logo.png" alt="Nithi Maram Logo" class="brand-logo-small">
+      <span class="brand-name-small">Nithi Maram 2.0</span>
+    </div>
+    <button class="btn-logout flex-row align-center" (click)="logout()" title="Logout">
+      <span class="material-icons">logout</span>
+    </button>
   </div>
 
   <div class="greeting-section flex-col mt-lg">
-    <div class="avatar-placeholder">
-      {{ user.name.charAt(0).toUpperCase() }}
+    <div class="greeting-row flex-row align-center flex-center gap-sm">
+      <div class="avatar-placeholder-inline" *ngIf="!user.profileImage">
+        {{ user.name.charAt(0).toUpperCase() }}
+      </div>
+      <div class="avatar-image-container-inline" *ngIf="user.profileImage">
+        <img [src]="user.profileImage" alt="Profile Picture" class="avatar-image">
+      </div>
+      <h1 class="greeting-title m-0">Hi, {{ user.name }}! 👋</h1>
     </div>
     
-    <h1 class="greeting-title">Hi, {{ user.name }}! 👋</h1>
-    <p class="greeting-subtitle text-muted mt-sm">Your surprise is waiting for you.</p>
+    <p class="greeting-subtitle text-muted mt-sm" *ngIf="!user.hasOpened">Your surprise is waiting for you.</p>
+    <p class="greeting-subtitle text-muted mt-sm" *ngIf="user.hasOpened">You have already received your gift!</p>
   </div>
 
-  <div class="action-section flex-col flex-center mt-xl glass-panel">
+  <div class="action-section flex-col flex-center mt-lg glass-panel">
     <div class="gift-illustration">
-      🎁
+      {{ !user.hasOpened ? '🎁' : '🎉' }}
     </div>
     
-    <button class="btn btn-primary pulse-btn mt-lg" (click)="openGiftSelection()">
-      Open Your Gift
+    <button class="btn btn-primary mt-sm btn-compact" [class.pulse-btn]="!user.hasOpened" (click)="openGiftSelection()">
+      {{ !user.hasOpened ? 'Open Your Gift' : 'View All Cards' }}
     </button>
     
-    <p class="hint-text text-muted mt-md">You can choose only one gift box.</p>
+    <p class="hint-text text-muted mt-sm" *ngIf="!user.hasOpened">You can choose only one gift box.</p>
+    <p class="hint-text text-muted mt-sm" *ngIf="user.hasOpened">You can view the gifts that have been revealed!</p>
   </div>
 
   <!-- Leaderboard Dashboard -->
-  <div class="leaderboard-section mt-xl glass-panel flex-col mb-lg">
-    <h3 class="leaderboard-title text-primary mb-sm">Gifts Received Today 🎁</h3>
-    <p class="leaderboard-subtitle text-muted mb-lg">See which surprises are most popular!</p>
+  <div class="dashboard-section mt-xl flex-col mb-lg">
+    <div class="dashboard-header flex-row align-center justify-between mb-md">
+      <h3 class="dashboard-title text-primary m-0">Today Winner</h3>
+      <span class="material-icons text-muted">bar_chart</span>
+    </div>
     
-    <div class="leaderboard-list">
-      <div class="leaderboard-item flex-col" *ngFor="let item of leaderboard; let i = index">
-        <div class="leaderboard-row flex-row align-center justify-between">
-          <div class="leaderboard-left flex-row align-center gap-sm">
-            <!-- Rank badges/numbers -->
-            <span class="rank-badge rank-first" *ngIf="i === 0">🥇</span>
-            <span class="rank-badge rank-second" *ngIf="i === 1">🥈</span>
-            <span class="rank-badge rank-third" *ngIf="i === 2">🥉</span>
-            <span class="rank-badge text-muted" *ngIf="i > 2">#{{ i + 1 }}</span>
-            
-            <div class="leaderboard-photo-container">
-              <img [src]="item.image" alt="Gift Image" class="leaderboard-photo" *ngIf="item.image">
-              <span class="leaderboard-emoji" *ngIf="!item.image">🎁</span>
+    <div class="dashboard-chart glass-panel p-md">
+      <div class="chart-item flex-col" *ngFor="let item of leaderboard; let i = index">
+        <div class="chart-label-row flex-row justify-between align-center mb-xs">
+          <div class="chart-label-left flex-row align-center gap-sm">
+            <span class="rank-number text-muted">#{{ i + 1 }}</span>
+            <div class="chart-photo-container">
+              <img [src]="item.image" alt="Gift" class="chart-photo" *ngIf="item.image">
+              <span class="chart-emoji" *ngIf="!item.image">🎁</span>
             </div>
-            
-            <span class="item-name">{{ item.result }}</span>
+            <span class="chart-item-name">{{ item.result }}</span>
           </div>
-          
-          <div class="leaderboard-right">
-            <span class="vote-count text-primary">{{ item.count }}</span>
-            <span class="vote-text text-muted"> won</span>
-          </div>
+          <span class="chart-value text-primary">{{ item.count }}</span>
         </div>
         
-        <!-- Progress bar indicating relative popularity -->
-        <div class="progress-bar-container mt-sm">
-          <div class="progress-bar-fill" [style.width.%]="(item.count / getMaxCount()) * 100"></div>
+        <div class="chart-bar-bg">
+          <div class="chart-bar-fill" [style.width.%]="(item.count / getMaxCount()) * 100"></div>
         </div>
       </div>
       
-      <div class="no-votes-text text-center text-muted py-md" *ngIf="leaderboard.length === 0">
-        No gifts opened yet! Be the first to open a box.
+      <div class="no-data-state text-center text-muted py-lg" *ngIf="leaderboard.length === 0">
+        <span class="material-icons mb-sm" style="font-size: 2rem; opacity: 0.5;">insights</span>
+        <p>No data available yet.<br>Be the first to open a box!</p>
       </div>
     </div>
   </div>

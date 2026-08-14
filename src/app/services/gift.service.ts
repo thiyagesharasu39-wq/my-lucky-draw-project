@@ -53,6 +53,18 @@ export class GiftService {
     return firstValueFrom(this.http.get<any[]>(url));
   }
 
+  deleteAllWinnerLogs(): Promise<void> {
+    const url = `${environment.backendUrl}/api/winners?id=all`;
+    return firstValueFrom(this.http.delete<any>(url)).then(() => {
+      this.activityLogs.set([]);
+    });
+  }
+
+  deleteWinnerLog(id: string): Promise<void> {
+    const url = `${environment.backendUrl}/api/winners?id=${encodeURIComponent(id)}`;
+    return firstValueFrom(this.http.delete<any>(url));
+  }
+
   // --- Admin Methods ---
 
   async saveAdminConfig(boxCount: number, customPrizes: string[], customImages: string[]): Promise<void> {
@@ -86,13 +98,49 @@ export class GiftService {
 
   // --- User Methods ---
 
-  async loadBoxes() {
-    const url = `${environment.backendUrl}/api/gift-config`;
+  private loadBoxesPromise: Promise<string | null> | null = null;
+  private hasLoadedOnce = false;
+
+  loadBoxes(): Promise<string | null> {
+    if (this.hasLoadedOnce) {
+      return Promise.resolve(null);
+    }
+    
+    if (!this.loadBoxesPromise) {
+      this.loadBoxesPromise = this._doLoadBoxes().then(errMsg => {
+        if (!errMsg) {
+          this.hasLoadedOnce = true;
+        }
+        this.loadBoxesPromise = null;
+        return errMsg;
+      });
+    }
+    return this.loadBoxesPromise;
+  }
+
+  private async _doLoadBoxes(): Promise<string | null> {
+    const timestamp = new Date().getTime();
+    const url = `${environment.backendUrl}/api/gift-config?t=${timestamp}`;
+    
     try {
-      const config = await firstValueFrom(this.http.get<{ boxId: number; result: string; image?: string }[]>(url));
+      console.log('Fetching gift config from:', url);
+      const config = await firstValueFrom(this.http.get<any[]>(url));
+      console.log('API returned config:', config);
       
-      const savedLocal = localStorage.getItem('gift_surprise_boxes');
-      const localState: GiftBox[] = savedLocal ? JSON.parse(savedLocal) : [];
+      let localState: GiftBox[] = [];
+      try {
+        const savedLocal = localStorage.getItem('gift_surprise_boxes');
+        if (savedLocal && savedLocal !== 'null') {
+          localState = JSON.parse(savedLocal);
+          if (!Array.isArray(localState)) localState = [];
+        }
+      } catch (e) {
+        console.warn('Failed to parse localState', e);
+      }
+
+      if (!Array.isArray(config)) {
+        return 'API response is not an array';
+      }
 
       const mergedBoxes: GiftBox[] = config.map(c => {
         const match = localState.find(l => l.id === c.boxId);
@@ -100,32 +148,34 @@ export class GiftService {
           id: c.boxId,
           isOpen: match ? match.isOpen : false,
           isOpening: false,
-          result: c.result,
+          result: c.result || 'Unknown Gift',
           image: c.image || ''
         };
       });
 
+      console.log('Setting boxes to:', mergedBoxes);
       this.boxes.set(mergedBoxes);
       this.saveBoxes();
-    } catch (err) {
-      console.error('Failed to load gift config from database', err);
-      const saved = localStorage.getItem('gift_surprise_boxes');
-      if (saved) {
-        this.boxes.set(JSON.parse(saved));
-      } else {
-        const defaultBoxes: GiftBox[] = this.defaultGifts.map((prize, i) => ({
-          id: i + 1,
-          isOpen: false,
-          isOpening: false,
-          result: prize
-        }));
-        this.boxes.set(defaultBoxes);
-      }
+      return null; // success
+    } catch (err: any) {
+      console.error('CRITICAL: Failed to load gift config from database!', err);
+      return err.message || 'Unknown network error occurred';
     }
   }
 
   private saveBoxes() {
-    localStorage.setItem('gift_surprise_boxes', JSON.stringify(this.boxes()));
+    const boxesToSave = this.boxes().map(box => ({
+      id: box.id,
+      isOpen: box.isOpen,
+      isOpening: box.isOpening,
+      result: box.result
+      // 'image' is explicitly omitted to prevent QuotaExceededError
+    }));
+    try {
+      localStorage.setItem('gift_surprise_boxes', JSON.stringify(boxesToSave));
+    } catch (e) {
+      console.warn('Could not save to localStorage', e);
+    }
   }
 
   private loadLogs() {

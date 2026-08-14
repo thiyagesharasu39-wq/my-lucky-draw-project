@@ -35,8 +35,9 @@
         <span class="error-msg" *ngIf="errorMessage">{{ errorMessage }}</span>
       </div>
 
-      <button class="btn btn-primary mt-lg" (click)="onLogin()">
-        Continue
+      <button class="btn btn-primary mt-lg" (click)="onLogin()" [disabled]="isLoading">
+        <span *ngIf="!isLoading">Continue</span>
+        <div class="spinner" *ngIf="isLoading"></div>
       </button>
     </div>
   </div>

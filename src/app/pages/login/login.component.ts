@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { AuthService } from '../../services/auth.service';
+import { GiftService } from '../../services/gift.service';
 
 @Component({
   selector: 'app-login',
@@ -15,9 +16,11 @@ export class LoginComponent {
   userName = '';
   password = '';
   errorMessage = '';
+  isLoading = false;
 
   constructor(
     private authService: AuthService,
+    private giftService: GiftService,
     private router: Router
   ) {}
 
@@ -32,8 +35,18 @@ export class LoginComponent {
     }
     
     this.errorMessage = '';
+    this.isLoading = true;
     try {
       const isAdmin = await this.authService.login(this.userName.trim(), this.password.trim());
+      
+      // PRELOAD gift config so selection screen is instant
+      if (!isAdmin) {
+        const errMsg = await this.giftService.loadBoxes();
+        if (errMsg) {
+          throw new Error('Failed to load gifts: ' + errMsg);
+        }
+      }
+
       if (isAdmin) {
         this.router.navigate(['/admin']);
       } else {
@@ -41,6 +54,8 @@ export class LoginComponent {
       }
     } catch (err: any) {
       this.errorMessage = err.message || 'Login failed. Please try again.';
+    } finally {
+      this.isLoading = false;
     }
   }
 }

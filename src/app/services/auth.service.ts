@@ -12,6 +12,7 @@ export interface User {
   openedAt?: string;
   result?: string;
   isAdmin?: boolean;
+  profileImage?: string;
 }
 
 @Injectable({
@@ -35,6 +36,7 @@ export class AuthService {
           message: string; 
           username: string; 
           role: string;
+          profileImage?: string;
           hasOpenedToday: boolean;
           boxId: number;
           result: string;
@@ -51,7 +53,8 @@ export class AuthService {
         hasOpened: response.hasOpenedToday,
         openedAt: response.hasOpenedToday ? response.openedAt : undefined,
         result: response.hasOpenedToday ? response.result : undefined,
-        isAdmin
+        isAdmin,
+        profileImage: response.profileImage || undefined
       };
       
       this.currentUser.set(user);
@@ -91,9 +94,9 @@ export class AuthService {
     }
   }
 
-  async addUser(username: string, password: string, role: string): Promise<void> {
+  async addUser(username: string, password: string, role: string, profileImage: string = ''): Promise<void> {
     const url = `${environment.backendUrl}/api/users`;
-    const body = { username, password, role };
+    const body = { username, password, role, profileImage };
     
     try {
       await firstValueFrom(
@@ -102,6 +105,20 @@ export class AuthService {
     } catch (error: any) {
       console.error('Failed to add user', error);
       throw new Error(error?.error || 'Failed to add user. User might already exist.');
+    }
+  }
+
+  async updateUserByAdmin(originalUsername: string, username: string, password?: string, role?: string, profileImage?: string): Promise<void> {
+    const url = `${environment.backendUrl}/api/users`;
+    const body = { originalUsername, username, password, role, profileImage };
+    
+    try {
+      await firstValueFrom(
+        this.http.put(url, body)
+      );
+    } catch (error: any) {
+      console.error('Failed to update user', error);
+      throw new Error(error?.error || 'Failed to update user.');
     }
   }
 

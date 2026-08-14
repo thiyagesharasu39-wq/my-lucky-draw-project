@@ -33,6 +33,8 @@
   transition: all var(--transition-normal);
   aspect-ratio: 1;
   box-sizing: border-box;
+  position: relative;
+  overflow: hidden;
 }
 
 .gift-card:hover:not(.disabled) {
@@ -53,6 +55,7 @@
 .gift-card.opened {
   background: rgba(99, 102, 241, 0.1);
   border-color: rgba(99, 102, 241, 0.3);
+  padding: 0; /* Remove padding to allow image to fill */
 }
 
 .gift-result-text {
@@ -166,6 +169,38 @@
   border: 3px solid var(--color-primary);
 }
 
+.gift-image-full {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: 1;
+}
+
+.gift-result-overlay {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  padding: 8px 0;
+  background: linear-gradient(135deg, #0d3b85 0%, #05193d 100%); /* Thick Royal Blue */
+  border-top: 2px solid rgba(229, 193, 88, 0.8); /* Stronger gold trim */
+  z-index: 2;
+  text-align: center;
+  box-shadow: 0 -4px 15px rgba(0, 0, 0, 0.3);
+}
+
+.gift-result-text-white {
+  color: var(--color-primary); /* Gold */
+  font-weight: 800;
+  font-size: 1.05rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+}
+
 .btn-home {
   background: none;
   border: none;
@@ -173,6 +208,7 @@
   cursor: pointer;
   padding: 0;
   transition: transform var(--transition-fast);
+  color: white;
 }
 
 .btn-home:hover {

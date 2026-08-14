@@ -151,6 +151,10 @@ body {
   align-items: center;
 }
 
+.justify-between {
+  justify-content: space-between;
+}
+
 .flex-col {
   display: flex;
   flex-direction: column;
@@ -220,4 +224,29 @@ input:-webkit-autofill:active {
   -webkit-text-fill-color: #f8fafc !important;             /* White text */
   transition: background-color 5000s ease-in-out 0s;
   caret-color: #f8fafc;
+}
+
+/* Global Background Watermark */
+.global-watermark {
+  position: fixed; /* Keeps it perfectly locked in place while scrolling */
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 100%;
+  max-width: 430px; /* Locks it to the phone frame width */
+  height: 80%;
+  background-image: url('/logo.png');
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 80% auto;
+  opacity: 0.15;
+  z-index: 0;
+  pointer-events: none; /* Let clicks pass through to UI */
+  mix-blend-mode: screen;
+  transition: opacity 0.5s ease;
+}
+
+/* Subtle hover "blind" effect on the container brings the watermark out slightly */
+.app-container:hover .global-watermark {
+  opacity: 0.3;
 }

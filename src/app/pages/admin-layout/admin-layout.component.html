@@ -1,0 +1,30 @@
+<div class="admin-container">
+  <!-- Top Global Header -->
+  <div class="admin-header-bar flex-row justify-between align-center glass-panel">
+    <div class="brand flex-row align-center">
+      <img src="/logo.png" alt="Nithi Maram Logo" class="brand-logo-small">
+      <span class="brand-name-small">Nithi Maram 2.0</span>
+    </div>
+    
+    <div class="header-actions flex-row align-center gap-sm">
+      <div class="dropdown-menu-container">
+        <button class="btn btn-secondary btn-sm flex-row align-center gap-xs" (click)="toggleMenu()">
+          Menu <span class="material-icons" style="font-size: 1rem;">expand_more</span>
+        </button>
+        
+        <div class="dropdown-content glass-panel" *ngIf="isMenuOpen" (click)="closeMenu()">
+          <a routerLink="/admin/winners" routerLinkActive="active" class="menu-link">🏆 Winner Logs</a>
+          <a routerLink="/admin/users" routerLinkActive="active" class="menu-link">👥 Registered Users</a>
+          <a routerLink="/admin/boxes" routerLinkActive="active" class="menu-link">🎁 Gift Boxes</a>
+          <div class="divider"></div>
+          <a (click)="logout()" class="menu-link text-danger">🚪 Logout</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Page Content injected here -->
+  <div class="admin-content mt-md">
+    <router-outlet></router-outlet>
+  </div>
+</div>

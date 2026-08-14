@@ -18,29 +18,31 @@ import (
 )
 
 type User struct {
-	Username string `json:"username" bson:"username"`
-	Password string `json:"password" bson:"password"`
-	Role     string `json:"role" bson:"role"`
+	Username     string `json:"username" bson:"username"`
+	Password     string `json:"password" bson:"password"`
+	Role         string `json:"role" bson:"role"`
+	ProfileImage string `json:"profileImage" bson:"profileImage"`
 }
 
 // Hardcoded list of allowed users to seed the database if empty
 var allowedUsers = map[string]User{
-	"thiya":     {"Thiya", "1234", "SA"},
-	"muthu":     {"Muthu", "1234", "User"},
-	"neelaveni": {"Neelaveni", "1234", "User"},
-	"divya":     {"divya", "1234", "User"},
-	"vani":      {"vani", "1234", "User"},
-	"santhu":    {"santhu", "1234", "User"},
-	"stalin":    {"stalin", "1234", "User"},
-	"kaviya":    {"kaviya", "1234", "User"},
-	"harshini":  {"harshini", "1234", "User"},
-	"veeramani": {"veeramani", "1234", "User"},
+	"thiya":     {"Thiya", "1234", "SA", ""},
+	"muthu":     {"Muthu", "1234", "User", ""},
+	"neelaveni": {"Neelaveni", "1234", "User", ""},
+	"divya":     {"divya", "1234", "User", ""},
+	"vani":      {"vani", "1234", "User", ""},
+	"santhu":    {"santhu", "1234", "User", ""},
+	"stalin":    {"stalin", "1234", "User", ""},
+	"kaviya":    {"kaviya", "1234", "User", ""},
+	"harshini":  {"harshini", "1234", "User", ""},
+	"veeramani": {"veeramani", "1234", "User", ""},
 }
 
 type LoginRequest struct {
 	Username string `json:"username"`
 	Password string `json:"password"`
 }
+
 
 var mongoClient *mongo.Client
 var usersCollection *mongo.Collection
@@ -115,6 +117,8 @@ func corsMiddleware(next http.HandlerFunc) http.HandlerFunc {
 		w.Header().Set("Access-Control-Allow-Origin", "*")
 		w.Header().Set("Access-Control-Allow-Methods", "POST, GET, OPTIONS, DELETE")
 		w.Header().Set("Access-Control-Allow-Headers", "Content-Type")
+		w.Header().Set("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0")
+		w.Header().Set("Pragma", "no-cache")
 
 		if r.Method == "OPTIONS" {
 			w.WriteHeader(http.StatusOK)
@@ -195,6 +199,7 @@ func loginHandler(w http.ResponseWriter, r *http.Request) {
 		"message":        "Login successful",
 		"username":       dbUser.Username,
 		"role":           dbUser.Role,
+		"profileImage":   dbUser.ProfileImage,
 		"hasOpenedToday": hasOpenedToday,
 		"boxId":          openedBox,
 		"result":         openedResult,
@@ -203,9 +208,10 @@ func loginHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 type CreateUserRequest struct {
-	Username string `json:"username"`
-	Password string `json:"password"`
-	Role     string `json:"role"`
+	Username     string `json:"username"`
+	Password     string `json:"password"`
+	Role         string `json:"role"`
+	ProfileImage string `json:"profileImage"`
 }
 
 func createUserHandler(w http.ResponseWriter, r *http.Request) {
@@ -243,9 +249,10 @@ func createUserHandler(w http.ResponseWriter, r *http.Request) {
 
 	// Insert user
 	_, err = usersCollection.InsertOne(ctx, bson.M{
-		"username": usernameKey,
-		"password": req.Password,
-		"role":     req.Role,
+		"username":     usernameKey,
+		"password":     req.Password,
+		"role":         req.Role,
+		"profileImage": req.ProfileImage,
 	})
 	if err != nil {
 		http.Error(w, "Failed to create user", http.StatusInternalServerError)
@@ -256,6 +263,79 @@ func createUserHandler(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusCreated)
 	json.NewEncoder(w).Encode(map[string]string{
 		"message": "User created successfully",
+	})
+}
+
+type UpdateUserRequest struct {
+	OriginalUsername string `json:"originalUsername"`
+	Username         string `json:"username"`
+	Password         string `json:"password"`
+	Role             string `json:"role"`
+	ProfileImage     string `json:"profileImage"`
+}
+
+func updateUserHandler(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPut {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	var req UpdateUserRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		http.Error(w, "Invalid request body", http.StatusBadRequest)
+		return
+	}
+
+	originalUsername := strings.TrimSpace(req.OriginalUsername)
+	newUsername := strings.TrimSpace(req.Username)
+	if originalUsername == "" || newUsername == "" || req.Role == "" {
+		http.Error(w, "Missing required fields", http.StatusBadRequest)
+		return
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+
+	// Check if the original user exists
+	filter := bson.M{"username": bson.M{"$regex": fmt.Sprintf("(?i)^%s$", originalUsername)}}
+	
+	// Prepare update document
+	updateDoc := bson.M{
+		"username":     newUsername,
+		"role":         req.Role,
+	}
+	
+	if req.Password != "" {
+		updateDoc["password"] = req.Password
+	}
+	if req.ProfileImage != "" {
+		updateDoc["profileImage"] = req.ProfileImage
+	}
+
+	update := bson.M{"$set": updateDoc}
+
+	// Update user
+	res, err := usersCollection.UpdateOne(ctx, filter, update)
+	if err != nil {
+		http.Error(w, "Database error while updating user", http.StatusInternalServerError)
+		return
+	}
+
+	if res.MatchedCount == 0 {
+		http.Error(w, "User not found", http.StatusNotFound)
+		return
+	}
+
+	// If the username changed, also update it in the winner logs
+	if !strings.EqualFold(originalUsername, newUsername) {
+		logFilter := bson.M{"username": bson.M{"$regex": fmt.Sprintf("(?i)^%s$", originalUsername)}}
+		logUpdate := bson.M{"$set": bson.M{"username": newUsername}}
+		winnersCollection.UpdateMany(ctx, logFilter, logUpdate)
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(map[string]string{
+		"message": "User updated successfully",
 	})
 }
 
@@ -454,6 +534,54 @@ func getWinnerLogsHandler(w http.ResponseWriter, r *http.Request) {
 	json.NewEncoder(w).Encode(logs)
 }
 
+func deleteAllWinnerLogsHandler(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodDelete {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	id := r.URL.Query().Get("id")
+
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+
+	if id == "all" {
+		// Delete all logs
+		_, err := winnersCollection.DeleteMany(ctx, bson.M{})
+		if err != nil {
+			http.Error(w, "Failed to delete winner logs", http.StatusInternalServerError)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(map[string]string{
+			"message": "All winner logs deleted successfully",
+		})
+	} else if id != "" && id != "undefined" {
+		// Delete specific log
+		objID, err := primitive.ObjectIDFromHex(id)
+		if err != nil {
+			http.Error(w, "Invalid ID format", http.StatusBadRequest)
+			return
+		}
+		res, err := winnersCollection.DeleteOne(ctx, bson.M{"_id": objID})
+		if err != nil {
+			http.Error(w, "Failed to delete winner log", http.StatusInternalServerError)
+			return
+		}
+		if res.DeletedCount == 0 {
+			http.Error(w, "Log not found", http.StatusNotFound)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(map[string]string{
+			"message": "Winner log deleted successfully",
+		})
+	} else {
+		http.Error(w, "Missing or invalid id parameter", http.StatusBadRequest)
+		return
+	}
+}
+
 func userStatusHandler(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet {
 		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
@@ -639,6 +767,8 @@ func main() {
 			getUsersHandler(w, r)
 		} else if r.Method == http.MethodPost {
 			createUserHandler(w, r)
+		} else if r.Method == http.MethodPut {
+			updateUserHandler(w, r)
 		} else if r.Method == http.MethodDelete {
 			deleteUserHandler(w, r)
 		} else {
@@ -660,6 +790,8 @@ func main() {
 			createWinnerLogHandler(w, r)
 		} else if r.Method == http.MethodGet {
 			getWinnerLogsHandler(w, r)
+		} else if r.Method == http.MethodDelete {
+			deleteAllWinnerLogsHandler(w, r)
 		} else {
 			http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 		}

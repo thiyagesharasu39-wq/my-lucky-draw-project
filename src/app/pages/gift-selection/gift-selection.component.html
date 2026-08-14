@@ -4,7 +4,9 @@
       <img src="/logo.png" alt="Nithi Maram Logo" class="brand-logo-small">
       <span class="brand-name-small">Nithi Maram 2.0</span>
     </div>
-    <button class="btn-home flex-row align-center" (click)="goHome()" title="Go Home">🏠</button>
+    <button class="btn-home flex-row align-center" (click)="goHome()" title="Go Home">
+      <span class="material-icons">home</span>
+    </button>
   </div>
 
   <div class="header text-center mt-sm">
@@ -12,11 +14,16 @@
     <p class="subtitle text-muted mt-xs">Choose one box carefully. You only get one chance!</p>
   </div>
 
-  <div class="already-opened-banner glass-panel mt-md text-center" *ngIf="hasOpened()">
+  <div class="loading-state text-center mt-xl" *ngIf="isLoading()">
+    <h3 class="text-primary">Loading your gifts... 🎁</h3>
+    <p class="text-muted">Please wait a moment.</p>
+  </div>
+
+  <div class="already-opened-banner glass-panel mt-md text-center" *ngIf="!isLoading() && hasOpened()">
     <p class="warning-text">⚠️ You have already selected a box today! Try again tomorrow.</p>
   </div>
 
-  <div class="gift-grid mt-lg">
+  <div class="gift-grid mt-lg" *ngIf="!isLoading()">
     <div class="gift-card glass-panel" 
          *ngFor="let box of boxes()" 
          [class.opened]="box.isOpen"
@@ -31,9 +38,17 @@
 
       <!-- Show opened box result -->
       <ng-container *ngIf="box.isOpen">
+        <!-- If there is no image, fallback to old style -->
         <div class="gift-icon opened-icon" *ngIf="!box.image">🎉</div>
-        <img [src]="box.image" alt="Gift Image" class="gift-image-opened" *ngIf="box.image">
-        <div class="gift-result-text">{{ box.result }}</div>
+        <div class="gift-result-text" *ngIf="!box.image">{{ box.result }}</div>
+
+        <!-- If there is an image, make it cover the box -->
+        <ng-container *ngIf="box.image">
+          <img [src]="box.image" alt="Gift Image" class="gift-image-full">
+          <div class="gift-result-overlay">
+            <div class="gift-result-text-white">{{ box.result }}</div>
+          </div>
+        </ng-container>
       </ng-container>
 
     </div>

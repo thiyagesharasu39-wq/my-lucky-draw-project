@@ -61,6 +61,11 @@ export class UserHomeComponent implements OnInit {
     this.router.navigate(['/selection']);
   }
 
+  logout() {
+    this.authService.logout();
+    this.router.navigate(['/']);
+  }
+
   getMaxCount(): number {
     if (this.leaderboard.length === 0) return 1;
     return Math.max(...this.leaderboard.map(item => item.count));

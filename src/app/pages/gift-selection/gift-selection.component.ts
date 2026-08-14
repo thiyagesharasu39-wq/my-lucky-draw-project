@@ -16,13 +16,14 @@ export class GiftSelectionComponent implements OnInit {
   boxes = this.giftService.boxes;
   selectedBoxToConfirm = signal<number | null>(null);
   hasOpened = signal<boolean>(false);
+  isLoading = signal<boolean>(true); // Add loading state
   
   constructor(
     private authService: AuthService,
     private router: Router
   ) {}
 
-  ngOnInit() {
+  async ngOnInit() {
     const user = this.authService.currentUser();
     if (!user) {
       this.router.navigate(['/']);
@@ -31,6 +32,15 @@ export class GiftSelectionComponent implements OnInit {
     
     if (user.hasOpened) {
       this.hasOpened.set(true);
+    }
+
+    // Wait for the latest config from the server BEFORE allowing selection
+    this.isLoading.set(true);
+    const errMsg = await this.giftService.loadBoxes();
+    this.isLoading.set(false);
+
+    if (errMsg) {
+      alert('Failed to connect to the server: ' + errMsg);
     }
   }
 
