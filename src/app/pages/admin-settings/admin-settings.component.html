@@ -26,7 +26,17 @@
 
       <div class="input-group flex-col mb-sm" *ngFor="let prize of prizes; let i = index; trackBy: trackByIndex">
         <label>Box #{{ i + 1 }} Result</label>
-        <input type="text" [(ngModel)]="prizes[i]">
+        <input type="text" [(ngModel)]="prizes[i]" class="mb-xs">
+        
+        <div class="image-upload-wrapper flex-row align-center gap-sm">
+          <input type="file" (change)="onImageSelected($event, i)" accept="image/*" style="display: none;" #fileInput>
+          <button type="button" class="btn btn-secondary btn-sm" (click)="fileInput.click()">Upload Photo</button>
+          
+          <div class="preview-container flex-row align-center gap-sm" *ngIf="images[i]">
+            <img [src]="images[i]" alt="Preview" class="image-preview">
+            <button type="button" class="btn-remove" (click)="removeImage(i)">✕</button>
+          </div>
+        </div>
       </div>
     </div>
   </div>

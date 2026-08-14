@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { AuthService, User } from '../../services/auth.service';
@@ -26,6 +26,14 @@ export class GiftRevealComponent implements OnInit {
       this.selectedBoxId = navigation.extras.state['boxId'];
     }
   }
+
+  boxImage = computed(() => {
+    const boxId = this.selectedBoxId || this.user?.selectedBox;
+    if (boxId) {
+      return this.giftService.boxes().find(b => b.id === boxId)?.image;
+    }
+    return undefined;
+  });
 
   ngOnInit() {
     this.user = this.authService.currentUser();

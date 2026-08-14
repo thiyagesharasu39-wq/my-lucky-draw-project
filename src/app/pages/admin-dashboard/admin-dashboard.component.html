@@ -103,10 +103,46 @@
             </td>
             <td class="time text-muted">{{ log.openedAt | date:'medium' }}</td>
             <td>
-              <button *ngIf="log.screenshot" class="btn btn-secondary btn-sm" (click)="openProof(log.screenshot)">
+              <button *ngIf="log.screenshot" class="btn btn-secondary btn-sm" (click)="openProof(log.screenshot, log.username)">
                 👁️ View Proof
               </button>
               <span *ngIf="!log.screenshot" class="text-muted">No proof</span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="logs-section mt-lg">
+    <h3 class="mb-md text-primary">All Registered Users</h3>
+    
+    <div class="table-responsive glass-panel">
+      <table class="winners-table">
+        <thead>
+          <tr>
+            <th>Username</th>
+            <th>Role</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let u of users()">
+            <td class="user-name">👤 {{ u.username }}</td>
+            <td>
+              <span class="badge" [class.admin-badge]="u.role === 'SA'">
+                {{ u.role === 'SA' ? 'Admin' : 'User' }}
+              </span>
+            </td>
+            <td>
+              <button 
+                *ngIf="u.username.toLowerCase() !== 'thiya'" 
+                class="btn btn-secondary btn-sm btn-delete" 
+                (click)="confirmDeleteUser(u.username)"
+                style="width: auto; padding: 0.4rem 0.8rem;">
+                🗑️ Delete
+              </button>
+              <span *ngIf="u.username.toLowerCase() === 'thiya'" class="text-muted" style="font-size: 0.8rem;">System Admin</span>
             </td>
           </tr>
         </tbody>
@@ -119,10 +155,34 @@
     <div class="modal-container proof-modal-container glass-panel p-lg" (click)="$event.stopPropagation()">
       <div class="modal-header flex-row justify-between align-center mb-md">
         <h3 class="text-primary m-0">Screenshot Proof</h3>
-        <button class="btn-close" (click)="closeProof()">✕</button>
+        <div class="flex-row gap-xs align-center">
+          <button class="btn btn-primary btn-sm" (click)="downloadProof()" style="width: auto; padding: 0.5rem 1rem;">⬇️ Download</button>
+          <button class="btn-close" (click)="closeProof()">✕</button>
+        </div>
       </div>
       <div class="proof-image-wrapper text-center">
         <img [src]="selectedScreenshot" alt="Winner Proof Screenshot" class="proof-img">
+      </div>
+    </div>
+  </div>
+
+  <!-- Delete User Confirmation Modal -->
+  <div class="modal-backdrop" *ngIf="showDeleteConfirmModal" (click)="cancelDeleteUser()">
+    <div class="modal-container glass-panel p-lg" (click)="$event.stopPropagation()">
+      <div class="modal-header flex-row justify-between align-center mb-md">
+        <h3 class="text-primary m-0">Delete User</h3>
+        <button class="btn-close" (click)="cancelDeleteUser()">✕</button>
+      </div>
+      
+      <div class="modal-body text-center p-sm">
+        <p class="warning-text mb-lg" style="color: var(--color-text-main); font-size: 1rem; line-height: 1.5;">
+          Are you sure you want to delete user <strong class="text-primary">"{{ userToDelete }}"</strong>? This action cannot be undone.
+        </p>
+        
+        <div class="flex-row gap-sm mt-md">
+          <button class="btn btn-secondary w-50" (click)="cancelDeleteUser()" style="padding: 0.75rem;">Cancel</button>
+          <button class="btn btn-primary w-50 btn-delete-confirm" (click)="executeDeleteUser()" style="padding: 0.75rem;">Delete</button>
+        </div>
       </div>
     </div>
   </div>

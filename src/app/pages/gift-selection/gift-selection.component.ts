@@ -58,4 +58,8 @@ export class GiftSelectionComponent implements OnInit {
       }
     }
   }
+
+  goHome() {
+    this.router.navigate(['/home']);
+  }
 }

@@ -105,6 +105,26 @@ export class AuthService {
     }
   }
 
+  async getUsers(): Promise<any[]> {
+    const url = `${environment.backendUrl}/api/users`;
+    try {
+      return await firstValueFrom(this.http.get<any[]>(url));
+    } catch (error: any) {
+      console.error('Failed to get users', error);
+      throw new Error('Failed to load user list.');
+    }
+  }
+
+  async deleteUser(username: string): Promise<void> {
+    const url = `${environment.backendUrl}/api/users?username=${encodeURIComponent(username)}`;
+    try {
+      await firstValueFrom(this.http.delete(url));
+    } catch (error: any) {
+      console.error('Failed to delete user', error);
+      throw new Error(error?.error || 'Failed to delete user.');
+    }
+  }
+
   logout() {
     this.currentUser.set(null);
     localStorage.removeItem('gift_surprise_user');

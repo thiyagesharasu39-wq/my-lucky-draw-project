@@ -18,6 +18,7 @@ export class AdminDashboardComponent {
   private router = inject(Router);
 
   winnerLogs = signal<any[]>([]);
+  users = signal<any[]>([]);
   showProofModal = false;
   selectedScreenshot = '';
   boxes = this.giftService.boxes;
@@ -28,6 +29,8 @@ export class AdminDashboardComponent {
   addStatusMessage = '';
   isAddSuccess = false;
   showAddUserModal = false;
+  showDeleteConfirmModal = false;
+  userToDelete = '';
 
   getPrizesWonCount() {
     return this.winnerLogs().filter(log => 
@@ -56,6 +59,7 @@ export class AdminDashboardComponent {
       return;
     }
     await this.fetchLogs();
+    await this.fetchUsers();
   }
 
   async fetchLogs() {
@@ -69,14 +73,61 @@ export class AdminDashboardComponent {
     }
   }
 
-  openProof(screenshot: string) {
+  async fetchUsers() {
+    try {
+      const list = await this.authService.getUsers();
+      this.users.set(list);
+    } catch (err) {
+      console.error('Failed to fetch users', err);
+    }
+  }
+
+  confirmDeleteUser(username: string) {
+    this.userToDelete = username;
+    this.showDeleteConfirmModal = true;
+  }
+
+  cancelDeleteUser() {
+    this.showDeleteConfirmModal = false;
+    this.userToDelete = '';
+  }
+
+  async executeDeleteUser() {
+    if (!this.userToDelete) return;
+    try {
+      await this.authService.deleteUser(this.userToDelete);
+      await this.fetchUsers();
+    } catch (err) {
+      console.error('Failed to delete user', err);
+    } finally {
+      this.showDeleteConfirmModal = false;
+      this.userToDelete = '';
+    }
+  }
+
+  selectedProofUsername = '';
+
+  openProof(screenshot: string, username: string) {
     this.selectedScreenshot = screenshot;
+    this.selectedProofUsername = username;
     this.showProofModal = true;
   }
 
   closeProof() {
     this.selectedScreenshot = '';
+    this.selectedProofUsername = '';
     this.showProofModal = false;
+  }
+
+  downloadProof() {
+    if (!this.selectedScreenshot) return;
+    const link = document.createElement('a');
+    link.href = this.selectedScreenshot;
+    const safeUsername = this.selectedProofUsername.toLowerCase().replace(/\s+/g, '_');
+    link.download = `${safeUsername}_winner_proof.png`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
   }
 
   logout() {
@@ -100,6 +151,7 @@ export class AdminDashboardComponent {
       await this.authService.addUser(this.newUsername.trim(), this.newPassword.trim(), this.newRole);
       this.addStatusMessage = `User "${this.newUsername}" created successfully!`;
       this.isAddSuccess = true;
+      await this.fetchUsers();
       
       // Auto close modal after 1.5 seconds
       setTimeout(() => {

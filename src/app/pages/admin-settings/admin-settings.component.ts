@@ -19,6 +19,7 @@ export class AdminSettingsComponent implements OnInit {
 
   boxCount: number = 10;
   prizes: string[] = [];
+  images: string[] = [];
 
   ngOnInit() {
     const user = this.authService.currentUser();
@@ -30,6 +31,7 @@ export class AdminSettingsComponent implements OnInit {
     const currentBoxes = this.giftService.boxes();
     this.boxCount = currentBoxes.length || 10;
     this.prizes = currentBoxes.map(b => b.result || '');
+    this.images = currentBoxes.map(b => b.image || '');
     this.ensurePrizesLength();
   }
 
@@ -42,15 +44,32 @@ export class AdminSettingsComponent implements OnInit {
   private ensurePrizesLength() {
     while (this.prizes.length < this.boxCount) {
       this.prizes.push('Try Again');
+      this.images.push('');
     }
     if (this.prizes.length > this.boxCount) {
       this.prizes.length = this.boxCount;
+      this.images.length = this.boxCount;
     }
+  }
+
+  onImageSelected(event: any, index: number) {
+    const file = event.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onload = (e: any) => {
+        this.images[index] = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+  }
+
+  removeImage(index: number) {
+    this.images[index] = '';
   }
 
   async saveConfig() {
     try {
-      await this.giftService.saveAdminConfig(this.boxCount, this.prizes);
+      await this.giftService.saveAdminConfig(this.boxCount, this.prizes, this.images);
       this.router.navigate(['/admin']);
     } catch (err) {
       console.error('Failed to save configuration', err);

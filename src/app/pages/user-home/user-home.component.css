@@ -31,8 +31,8 @@
 }
 
 .action-section {
-  margin-top: auto;
-  margin-bottom: 20vh;
+  margin-top: var(--space-lg);
+  margin-bottom: var(--space-lg);
   padding: var(--space-xl) var(--space-md);
   border-radius: var(--radius-xl);
 }
@@ -68,4 +68,129 @@
 
 .hint-text {
   font-size: 0.875rem;
+}
+
+/* Leaderboard styles */
+.leaderboard-section {
+  padding: var(--space-lg);
+  border-radius: var(--radius-lg);
+  margin-bottom: var(--space-xl);
+}
+
+.leaderboard-title {
+  font-size: 1.25rem;
+  font-weight: 700;
+  margin: 0;
+}
+
+.leaderboard-subtitle {
+  font-size: 0.85rem;
+  margin-top: 2px;
+}
+
+.leaderboard-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+.leaderboard-item {
+  background: rgba(15, 23, 42, 0.4);
+  border: 1px solid var(--color-border);
+  padding: 1rem;
+  border-radius: var(--radius-lg);
+  transition: all var(--transition-fast);
+}
+
+.leaderboard-item:hover {
+  border-color: var(--color-primary);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(229, 193, 88, 0.1);
+}
+
+.leaderboard-row {
+  width: 100%;
+}
+
+.leaderboard-left {
+  display: flex;
+  align-items: center;
+}
+
+.rank-badge {
+  font-size: 1.2rem;
+  font-weight: 800;
+  width: 30px;
+  text-align: center;
+}
+
+.leaderboard-photo-container {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 2px solid var(--color-primary);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  overflow: hidden;
+  background: rgba(10, 21, 39, 0.8);
+  margin-left: 0.25rem;
+  margin-right: var(--space-sm);
+  box-shadow: var(--shadow-sm);
+}
+
+.leaderboard-photo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.leaderboard-emoji {
+  font-size: 1.35rem;
+}
+
+.item-name {
+  font-weight: 700;
+  font-size: 1.05rem;
+  color: var(--color-text-main);
+}
+
+.leaderboard-right {
+  display: flex;
+  align-items: baseline;
+  gap: 2px;
+}
+
+.vote-count {
+  font-size: 1.3rem;
+  font-weight: 800;
+}
+
+.vote-text {
+  font-size: 0.85rem;
+}
+
+/* Progress Bar */
+.progress-bar-container {
+  width: 100%;
+  height: 6px;
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: var(--radius-full);
+  overflow: hidden;
+}
+
+.progress-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #a28328 0%, #e5c158 100%);
+  border-radius: var(--radius-full);
+  transition: width 0.8s cubic-bezier(0.1, 0.8, 0.2, 1);
+}
+
+.py-md {
+  padding-top: 1rem;
+  padding-bottom: 1rem;
+}
+
+.gap-xs {
+  gap: 0.25rem;
 }

@@ -23,7 +23,10 @@
     </div>
     
     <div class="result-card glass-panel text-center">
-      <div class="success-icon mb-sm">🎉</div>
+      <div class="success-icon mb-sm" *ngIf="!boxImage()">🎉</div>
+      <div class="success-image-container mb-sm" *ngIf="boxImage()">
+        <img [src]="boxImage()" alt="Revealed Gift" class="success-image">
+      </div>
       <h2 class="title text-primary">Congratulations, {{ user?.name }}!</h2>
       <p class="subtitle text-muted mt-sm">You received:</p>
       

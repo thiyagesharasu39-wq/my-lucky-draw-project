@@ -1,7 +1,10 @@
 <div class="selection-container">
-  <div class="brand-header flex-row align-center">
-    <img src="/logo.png" alt="Nithi Maram Logo" class="brand-logo-small">
-    <span class="brand-name-small">Nithi Maram 2.0</span>
+  <div class="brand-header flex-row align-center justify-between">
+    <div class="flex-row align-center gap-xs">
+      <img src="/logo.png" alt="Nithi Maram Logo" class="brand-logo-small">
+      <span class="brand-name-small">Nithi Maram 2.0</span>
+    </div>
+    <button class="btn-home flex-row align-center" (click)="goHome()" title="Go Home">🏠</button>
   </div>
 
   <div class="header text-center mt-sm">
@@ -28,7 +31,8 @@
 
       <!-- Show opened box result -->
       <ng-container *ngIf="box.isOpen">
-        <div class="gift-icon opened-icon">🎉</div>
+        <div class="gift-icon opened-icon" *ngIf="!box.image">🎉</div>
+        <img [src]="box.image" alt="Gift Image" class="gift-image-opened" *ngIf="box.image">
         <div class="gift-result-text">{{ box.result }}</div>
       </ng-container>
 

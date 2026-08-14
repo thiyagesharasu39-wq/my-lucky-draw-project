@@ -9,6 +9,7 @@ export interface GiftBox {
   isOpen: boolean;
   isOpening: boolean;
   result?: string;
+  image?: string;
 }
 
 export interface ActivityLog {
@@ -54,10 +55,11 @@ export class GiftService {
 
   // --- Admin Methods ---
 
-  async saveAdminConfig(boxCount: number, customPrizes: string[]): Promise<void> {
+  async saveAdminConfig(boxCount: number, customPrizes: string[], customImages: string[]): Promise<void> {
     const newBoxesConfig = Array.from({ length: boxCount }, (_, i) => ({
       boxId: i + 1,
-      result: customPrizes[i] || this.defaultGifts[i % this.defaultGifts.length]
+      result: customPrizes[i] || this.defaultGifts[i % this.defaultGifts.length],
+      image: customImages[i] || ''
     }));
 
     const url = `${environment.backendUrl}/api/gift-config`;
@@ -68,7 +70,8 @@ export class GiftService {
         id: c.boxId,
         isOpen: false,
         isOpening: false,
-        result: c.result
+        result: c.result,
+        image: c.image
       }));
       this.boxes.set(boxesState);
       this.saveBoxes();
@@ -86,7 +89,7 @@ export class GiftService {
   async loadBoxes() {
     const url = `${environment.backendUrl}/api/gift-config`;
     try {
-      const config = await firstValueFrom(this.http.get<{ boxId: number; result: string }[]>(url));
+      const config = await firstValueFrom(this.http.get<{ boxId: number; result: string; image?: string }[]>(url));
       
       const savedLocal = localStorage.getItem('gift_surprise_boxes');
       const localState: GiftBox[] = savedLocal ? JSON.parse(savedLocal) : [];
@@ -97,7 +100,8 @@ export class GiftService {
           id: c.boxId,
           isOpen: match ? match.isOpen : false,
           isOpening: false,
-          result: c.result
+          result: c.result,
+          image: c.image || ''
         };
       });
 

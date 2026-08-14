@@ -113,7 +113,7 @@ func seedDatabase(ctx context.Context) {
 func corsMiddleware(next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Access-Control-Allow-Origin", "*")
-		w.Header().Set("Access-Control-Allow-Methods", "POST, GET, OPTIONS")
+		w.Header().Set("Access-Control-Allow-Methods", "POST, GET, OPTIONS, DELETE")
 		w.Header().Set("Access-Control-Allow-Headers", "Content-Type")
 
 		if r.Method == "OPTIONS" {
@@ -146,32 +146,11 @@ func loginHandler(w http.ResponseWriter, r *http.Request) {
 	// Case-insensitive regex match
 	filter := bson.M{"username": bson.M{"$regex": fmt.Sprintf("(?i)^%s$", usernameKey)}}
 	err := usersCollection.FindOne(ctx, filter).Decode(&dbUser)
-
+	
 	if err != nil {
 		if err == mongo.ErrNoDocuments {
-			// Auto-register new user
-			role := "User"
-			lowerUsername := strings.ToLower(usernameKey)
-			if strings.Contains(lowerUsername, "admin") || strings.Contains(lowerUsername, "sa") {
-				role = "SA"
-			}
-
-			dbUser = User{
-				Username: usernameKey,
-				Password: req.Password,
-				Role:     role,
-			}
-
-			_, insertErr := usersCollection.InsertOne(ctx, bson.M{
-				"username": dbUser.Username,
-				"password": dbUser.Password,
-				"role":     dbUser.Role,
-			})
-			if insertErr != nil {
-				http.Error(w, "Failed to create user", http.StatusInternalServerError)
-				return
-			}
-			log.Printf("Auto-registered new user: %s (Role: %s)\n", dbUser.Username, dbUser.Role)
+			http.Error(w, "Invalid credentials", http.StatusUnauthorized)
+			return
 		} else {
 			http.Error(w, "Database error", http.StatusInternalServerError)
 			return
@@ -277,6 +256,73 @@ func createUserHandler(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusCreated)
 	json.NewEncoder(w).Encode(map[string]string{
 		"message": "User created successfully",
+	})
+}
+
+func getUsersHandler(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+
+	cursor, err := usersCollection.Find(ctx, bson.M{})
+	if err != nil {
+		http.Error(w, "Database error", http.StatusInternalServerError)
+		return
+	}
+	defer cursor.Close(ctx)
+
+	var users []User = []User{}
+	for cursor.Next(ctx) {
+		var u User
+		if err := cursor.Decode(&u); err == nil {
+			u.Password = "" // Hide passwords for security
+			users = append(users, u)
+		}
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(users)
+}
+
+func deleteUserHandler(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodDelete {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	username := r.URL.Query().Get("username")
+	if username == "" {
+		http.Error(w, "Missing username parameter", http.StatusBadRequest)
+		return
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+
+	if strings.ToLower(username) == "thiya" {
+		http.Error(w, "Cannot delete primary admin user", http.StatusForbidden)
+		return
+	}
+
+	filter := bson.M{"username": bson.M{"$regex": fmt.Sprintf("(?i)^%s$", username)}}
+	res, err := usersCollection.DeleteOne(ctx, filter)
+	if err != nil {
+		http.Error(w, "Failed to delete user", http.StatusInternalServerError)
+		return
+	}
+
+	if res.DeletedCount == 0 {
+		http.Error(w, "User not found", http.StatusNotFound)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(map[string]string{
+		"message": "User deleted successfully",
 	})
 }
 
@@ -477,6 +523,7 @@ func userStatusHandler(w http.ResponseWriter, r *http.Request) {
 type BoxConfig struct {
 	BoxID  int    `json:"boxId" bson:"boxId"`
 	Result string `json:"result" bson:"result"`
+	Image  string `json:"image" bson:"image"`
 }
 
 func seedGiftConfig(ctx context.Context) {
@@ -497,6 +544,7 @@ func seedGiftConfig(ctx context.Context) {
 			documents = append(documents, bson.M{
 				"boxId":  i + 1,
 				"result": prize,
+				"image":  "",
 			})
 		}
 		_, err = giftConfigCollection.InsertMany(ctx, documents)
@@ -564,6 +612,7 @@ func saveGiftConfigHandler(w http.ResponseWriter, r *http.Request) {
 		documents = append(documents, bson.M{
 			"boxId":  cfg.BoxID,
 			"result": cfg.Result,
+			"image":  cfg.Image,
 		})
 	}
 
@@ -585,7 +634,17 @@ func main() {
 	initMongoDB()
 
 	http.HandleFunc("/api/login", corsMiddleware(loginHandler))
-	http.HandleFunc("/api/users", corsMiddleware(createUserHandler))
+	http.HandleFunc("/api/users", corsMiddleware(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodGet {
+			getUsersHandler(w, r)
+		} else if r.Method == http.MethodPost {
+			createUserHandler(w, r)
+		} else if r.Method == http.MethodDelete {
+			deleteUserHandler(w, r)
+		} else {
+			http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		}
+	}))
 	http.HandleFunc("/api/user-status", corsMiddleware(userStatusHandler))
 	http.HandleFunc("/api/gift-config", corsMiddleware(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method == http.MethodGet {

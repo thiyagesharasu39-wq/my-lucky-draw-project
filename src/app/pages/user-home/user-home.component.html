@@ -24,4 +24,45 @@
     
     <p class="hint-text text-muted mt-md">You can choose only one gift box.</p>
   </div>
+
+  <!-- Leaderboard Dashboard -->
+  <div class="leaderboard-section mt-xl glass-panel flex-col mb-lg">
+    <h3 class="leaderboard-title text-primary mb-sm">Gifts Received Today 🎁</h3>
+    <p class="leaderboard-subtitle text-muted mb-lg">See which surprises are most popular!</p>
+    
+    <div class="leaderboard-list">
+      <div class="leaderboard-item flex-col" *ngFor="let item of leaderboard; let i = index">
+        <div class="leaderboard-row flex-row align-center justify-between">
+          <div class="leaderboard-left flex-row align-center gap-sm">
+            <!-- Rank badges/numbers -->
+            <span class="rank-badge rank-first" *ngIf="i === 0">🥇</span>
+            <span class="rank-badge rank-second" *ngIf="i === 1">🥈</span>
+            <span class="rank-badge rank-third" *ngIf="i === 2">🥉</span>
+            <span class="rank-badge text-muted" *ngIf="i > 2">#{{ i + 1 }}</span>
+            
+            <div class="leaderboard-photo-container">
+              <img [src]="item.image" alt="Gift Image" class="leaderboard-photo" *ngIf="item.image">
+              <span class="leaderboard-emoji" *ngIf="!item.image">🎁</span>
+            </div>
+            
+            <span class="item-name">{{ item.result }}</span>
+          </div>
+          
+          <div class="leaderboard-right">
+            <span class="vote-count text-primary">{{ item.count }}</span>
+            <span class="vote-text text-muted"> won</span>
+          </div>
+        </div>
+        
+        <!-- Progress bar indicating relative popularity -->
+        <div class="progress-bar-container mt-sm">
+          <div class="progress-bar-fill" [style.width.%]="(item.count / getMaxCount()) * 100"></div>
+        </div>
+      </div>
+      
+      <div class="no-votes-text text-center text-muted py-md" *ngIf="leaderboard.length === 0">
+        No gifts opened yet! Be the first to open a box.
+      </div>
+    </div>
+  </div>
 </div>
