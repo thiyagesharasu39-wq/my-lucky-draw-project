@@ -207,7 +207,27 @@ export class GiftService {
       this.boxes.update(boxes => boxes.map(b => b.id === boxId ? { ...b, isOpening: true } : b));
 
       setTimeout(() => {
-        // Find what prize was actually assigned to this box
+        // Swap Mechanism: If the user is assigned a predefined gift box, swap it with the one they clicked.
+        if (user.predefinedBoxId && user.predefinedBoxId > 0) {
+          this.boxes.update(boxes => {
+            const predefinedBox = boxes.find(b => b.id === user.predefinedBoxId);
+            const clickedBox = boxes.find(b => b.id === boxId);
+            
+            if (predefinedBox && clickedBox && predefinedBox.id !== clickedBox.id) {
+              const tempResult = clickedBox.result;
+              const tempImage = clickedBox.image;
+              
+              clickedBox.result = predefinedBox.result;
+              clickedBox.image = predefinedBox.image;
+              
+              predefinedBox.result = tempResult;
+              predefinedBox.image = tempImage;
+            }
+            return [...boxes];
+          });
+        }
+
+        // Find what prize was actually assigned to this box (after potential swap)
         const targetBox = this.boxes().find(b => b.id === boxId);
         const result = targetBox?.result || 'Unknown Prize';
         

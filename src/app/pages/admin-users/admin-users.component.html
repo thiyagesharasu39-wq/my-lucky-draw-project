@@ -27,6 +27,14 @@
         </div>
         
         <div class="input-group flex-col mt-xs">
+          <label for="newPredefinedBoxId">Predefined Gift (Optional)</label>
+          <select id="newPredefinedBoxId" [(ngModel)]="newPredefinedBoxId" name="newPredefinedBoxId" class="role-select">
+            <option [value]="0">None (Random)</option>
+            <option *ngFor="let box of boxes()" [value]="box.id">Box #{{ box.id }} - {{ box.result }}</option>
+          </select>
+        </div>
+        
+        <div class="input-group flex-col mt-xs">
           <label>Profile Picture (Optional)</label>
           <div class="file-upload-wrapper flex-row align-center gap-sm mt-xs">
             <label class="btn btn-secondary btn-sm m-0" for="profileImageInput">Choose Image</label>
@@ -301,6 +309,14 @@
           <select id="editRole" [(ngModel)]="editRole" name="editRole" class="role-select">
             <option value="User">User</option>
             <option value="SA">SA (Super Admin)</option>
+          </select>
+        </div>
+
+        <div class="input-group flex-col mt-xs">
+          <label for="editPredefinedBoxId">Predefined Gift (Optional)</label>
+          <select id="editPredefinedBoxId" [(ngModel)]="editPredefinedBoxId" name="editPredefinedBoxId" class="role-select">
+            <option [value]="0">None (Random)</option>
+            <option *ngFor="let box of boxes()" [value]="box.id">Box #{{ box.id }} - {{ box.result }}</option>
           </select>
         </div>
         

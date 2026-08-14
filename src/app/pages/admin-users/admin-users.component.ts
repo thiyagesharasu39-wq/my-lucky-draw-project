@@ -26,6 +26,7 @@ export class AdminUsersComponent {
   newUsername = '';
   newPassword = '';
   newRole = 'User';
+  newPredefinedBoxId = 0;
   addStatusMessage = '';
   isAddSuccess = false;
   showAddUserModal = false;
@@ -50,6 +51,7 @@ export class AdminUsersComponent {
   editUsername = '';
   editPassword = '';
   editRole = 'User';
+  editPredefinedBoxId = 0;
   editProfileImageBase64 = '';
   editSelectedFileName = '';
   editStatusMessage = '';
@@ -93,6 +95,7 @@ export class AdminUsersComponent {
     this.newUsername = '';
     this.newPassword = '';
     this.newRole = 'User';
+    this.newPredefinedBoxId = 0;
     this.newProfileImageBase64 = '';
     this.selectedFileName = '';
     this.addStatusMessage = '';
@@ -404,7 +407,7 @@ export class AdminUsersComponent {
     }
 
     try {
-      await this.authService.addUser(this.newUsername.trim(), this.newPassword.trim(), this.newRole, this.newProfileImageBase64);
+      await this.authService.addUser(this.newUsername.trim(), this.newPassword.trim(), this.newRole, this.newProfileImageBase64, Number(this.newPredefinedBoxId));
       this.addStatusMessage = `User "${this.newUsername}" created successfully!`;
       this.isAddSuccess = true;
       await this.fetchUsers();
@@ -425,6 +428,7 @@ export class AdminUsersComponent {
     this.editUsername = user.username;
     this.editPassword = ''; // Clear for security
     this.editRole = user.role;
+    this.editPredefinedBoxId = user.predefinedBoxId || 0;
     this.editProfileImageBase64 = user.profileImage || '';
     this.editSelectedFileName = '';
     this.editStatusMessage = '';
@@ -449,7 +453,8 @@ export class AdminUsersComponent {
         this.editUsername.trim(), 
         this.editPassword.trim() || undefined, 
         this.editRole, 
-        this.editProfileImageBase64 || undefined
+        this.editProfileImageBase64 || undefined,
+        Number(this.editPredefinedBoxId)
       );
       this.editStatusMessage = `User updated successfully!`;
       this.isEditSuccess = true;

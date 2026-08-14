@@ -18,24 +18,25 @@ import (
 )
 
 type User struct {
-	Username     string `json:"username" bson:"username"`
-	Password     string `json:"password" bson:"password"`
-	Role         string `json:"role" bson:"role"`
-	ProfileImage string `json:"profileImage" bson:"profileImage"`
+	Username        string `json:"username" bson:"username"`
+	Password        string `json:"password" bson:"password"`
+	Role            string `json:"role" bson:"role"`
+	ProfileImage    string `json:"profileImage" bson:"profileImage"`
+	PredefinedBoxId int    `json:"predefinedBoxId" bson:"predefinedBoxId"`
 }
 
 // Hardcoded list of allowed users to seed the database if empty
 var allowedUsers = map[string]User{
-	"thiya":     {"Thiya", "1234", "SA", ""},
-	"muthu":     {"Muthu", "1234", "User", ""},
-	"neelaveni": {"Neelaveni", "1234", "User", ""},
-	"divya":     {"divya", "1234", "User", ""},
-	"vani":      {"vani", "1234", "User", ""},
-	"santhu":    {"santhu", "1234", "User", ""},
-	"stalin":    {"stalin", "1234", "User", ""},
-	"kaviya":    {"kaviya", "1234", "User", ""},
-	"harshini":  {"harshini", "1234", "User", ""},
-	"veeramani": {"veeramani", "1234", "User", ""},
+	"thiya":     {"Thiya", "1234", "SA", "", 0},
+	"muthu":     {"Muthu", "1234", "User", "", 0},
+	"neelaveni": {"Neelaveni", "1234", "User", "", 0},
+	"divya":     {"divya", "1234", "User", "", 0},
+	"vani":      {"vani", "1234", "User", "", 0},
+	"santhu":    {"santhu", "1234", "User", "", 0},
+	"stalin":    {"stalin", "1234", "User", "", 0},
+	"kaviya":    {"kaviya", "1234", "User", "", 0},
+	"harshini":  {"harshini", "1234", "User", "", 0},
+	"veeramani": {"veeramani", "1234", "User", "", 0},
 }
 
 type LoginRequest struct {
@@ -196,22 +197,24 @@ func loginHandler(w http.ResponseWriter, r *http.Request) {
 
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(map[string]interface{}{
-		"message":        "Login successful",
-		"username":       dbUser.Username,
-		"role":           dbUser.Role,
-		"profileImage":   dbUser.ProfileImage,
-		"hasOpenedToday": hasOpenedToday,
-		"boxId":          openedBox,
-		"result":         openedResult,
-		"openedAt":       openedTime,
+		"message":         "Login successful",
+		"username":        dbUser.Username,
+		"role":            dbUser.Role,
+		"profileImage":    dbUser.ProfileImage,
+		"hasOpenedToday":  hasOpenedToday,
+		"boxId":           openedBox,
+		"result":          openedResult,
+		"openedAt":        openedTime,
+		"predefinedBoxId": dbUser.PredefinedBoxId,
 	})
 }
 
 type CreateUserRequest struct {
-	Username     string `json:"username"`
-	Password     string `json:"password"`
-	Role         string `json:"role"`
-	ProfileImage string `json:"profileImage"`
+	Username        string `json:"username"`
+	Password        string `json:"password"`
+	Role            string `json:"role"`
+	ProfileImage    string `json:"profileImage"`
+	PredefinedBoxId int    `json:"predefinedBoxId"`
 }
 
 func createUserHandler(w http.ResponseWriter, r *http.Request) {
@@ -249,10 +252,11 @@ func createUserHandler(w http.ResponseWriter, r *http.Request) {
 
 	// Insert user
 	_, err = usersCollection.InsertOne(ctx, bson.M{
-		"username":     usernameKey,
-		"password":     req.Password,
-		"role":         req.Role,
-		"profileImage": req.ProfileImage,
+		"username":        usernameKey,
+		"password":        req.Password,
+		"role":            req.Role,
+		"profileImage":    req.ProfileImage,
+		"predefinedBoxId": req.PredefinedBoxId,
 	})
 	if err != nil {
 		http.Error(w, "Failed to create user", http.StatusInternalServerError)
@@ -272,6 +276,7 @@ type UpdateUserRequest struct {
 	Password         string `json:"password"`
 	Role             string `json:"role"`
 	ProfileImage     string `json:"profileImage"`
+	PredefinedBoxId  int    `json:"predefinedBoxId"`
 }
 
 func updateUserHandler(w http.ResponseWriter, r *http.Request) {
@@ -301,8 +306,9 @@ func updateUserHandler(w http.ResponseWriter, r *http.Request) {
 	
 	// Prepare update document
 	updateDoc := bson.M{
-		"username":     newUsername,
-		"role":         req.Role,
+		"username":        newUsername,
+		"role":            req.Role,
+		"predefinedBoxId": req.PredefinedBoxId,
 	}
 	
 	if req.Password != "" {

@@ -13,6 +13,7 @@ export interface User {
   result?: string;
   isAdmin?: boolean;
   profileImage?: string;
+  predefinedBoxId?: number;
 }
 
 @Injectable({
@@ -41,6 +42,7 @@ export class AuthService {
           boxId: number;
           result: string;
           openedAt: string;
+          predefinedBoxId?: number;
         }>(url, body)
       );
       
@@ -54,7 +56,8 @@ export class AuthService {
         openedAt: response.hasOpenedToday ? response.openedAt : undefined,
         result: response.hasOpenedToday ? response.result : undefined,
         isAdmin,
-        profileImage: response.profileImage || undefined
+        profileImage: response.profileImage || undefined,
+        predefinedBoxId: response.predefinedBoxId
       };
       
       this.currentUser.set(user);
@@ -94,9 +97,9 @@ export class AuthService {
     }
   }
 
-  async addUser(username: string, password: string, role: string, profileImage: string = ''): Promise<void> {
+  async addUser(username: string, password: string, role: string, profileImage: string = '', predefinedBoxId: number = 0): Promise<void> {
     const url = `${environment.backendUrl}/api/users`;
-    const body = { username, password, role, profileImage };
+    const body = { username, password, role, profileImage, predefinedBoxId };
     
     try {
       await firstValueFrom(
@@ -108,9 +111,9 @@ export class AuthService {
     }
   }
 
-  async updateUserByAdmin(originalUsername: string, username: string, password?: string, role?: string, profileImage?: string): Promise<void> {
+  async updateUserByAdmin(originalUsername: string, username: string, password?: string, role?: string, profileImage?: string, predefinedBoxId: number = 0): Promise<void> {
     const url = `${environment.backendUrl}/api/users`;
-    const body = { originalUsername, username, password, role, profileImage };
+    const body = { originalUsername, username, password, role, profileImage, predefinedBoxId };
     
     try {
       await firstValueFrom(
