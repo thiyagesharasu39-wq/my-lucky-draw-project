@@ -101,6 +101,43 @@ export class GiftService {
   private loadBoxesPromise: Promise<string | null> | null = null;
   private hasLoadedOnce = false;
 
+  // Call this when a new user logs in to reset box state
+  resetBoxState() {
+    this.hasLoadedOnce = false;
+    this.loadBoxesPromise = null;
+    this.boxes.set([]);
+    localStorage.removeItem('gift_surprise_boxes');
+  }
+
+  // Reveal all boxes for a user who already opened their gift.
+  // Re-applies the same Swap Mechanism so the box they clicked
+  // shows the predefined prize (not the original content).
+  revealAllBoxes(predefinedBoxId?: number, clickedBoxId?: number | null) {
+    this.boxes.update(boxes => {
+      let updated = [...boxes];
+
+      // Re-apply the swap if the user had a predefined gift assigned
+      // and they clicked a different box than their predefined one.
+      if (predefinedBoxId && predefinedBoxId > 0 && clickedBoxId && predefinedBoxId !== clickedBoxId) {
+        const predefinedBox = updated.find(b => b.id === predefinedBoxId);
+        const clickedBox = updated.find(b => b.id === clickedBoxId);
+
+        if (predefinedBox && clickedBox) {
+          // Swap: clicked box gets the predefined prize, predefined box gets original clicked prize
+          const tempResult = clickedBox.result;
+          const tempImage = clickedBox.image;
+          clickedBox.result = predefinedBox.result;
+          clickedBox.image = predefinedBox.image;
+          predefinedBox.result = tempResult;
+          predefinedBox.image = tempImage;
+        }
+      }
+
+      // Mark all boxes as open
+      return updated.map(box => ({ ...box, isOpen: true, isOpening: false }));
+    });
+  }
+
   loadBoxes(): Promise<string | null> {
     if (this.hasLoadedOnce) {
       return Promise.resolve(null);
@@ -142,16 +179,17 @@ export class GiftService {
         return 'API response is not an array';
       }
 
-      const mergedBoxes: GiftBox[] = config.map(c => {
-        const match = localState.find(l => l.id === c.boxId);
-        return {
-          id: c.boxId,
-          isOpen: match ? match.isOpen : false,
-          isOpening: false,
-          result: c.result || 'Unknown Gift',
-          image: c.image || ''
-        };
-      });
+      // IMPORTANT: Always start with isOpen: false.
+      // The opened state belongs to the current live session only.
+      // We never persist isOpen from localStorage to avoid showing
+      // another user's reveal to a fresh user.
+      const mergedBoxes: GiftBox[] = config.map(c => ({
+        id: c.boxId,
+        isOpen: false,
+        isOpening: false,
+        result: c.result || 'Unknown Gift',
+        image: c.image || ''
+      }));
 
       console.log('Setting boxes to:', mergedBoxes);
       this.boxes.set(mergedBoxes);

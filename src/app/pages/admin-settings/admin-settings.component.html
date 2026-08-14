@@ -1,0 +1,111 @@
+<div class="settings-page">
+
+  <div class="settings-loader text-center mt-xl" *ngIf="isLoading">
+    <div class="loading-spinner"></div>
+    <p class="text-muted mt-sm">Loading settings...</p>
+  </div>
+
+  <div *ngIf="!isLoading" class="settings-content">
+
+    <!-- Page Title -->
+    <div class="page-title-bar">
+      <div class="page-title-icon">⚙️</div>
+      <div>
+        <h2 class="page-title">Access Settings</h2>
+        <p class="page-subtitle">Control when & who can open gifts</p>
+      </div>
+    </div>
+
+    <!-- Global Lock Card -->
+    <div class="control-card" [class.card-locked]="isLocked" [class.card-open]="!isLocked">
+      <div class="control-card-inner">
+        <div class="control-info">
+          <div class="control-label">
+            <span class="control-icon">{{ isLocked ? "🔴" : "🟢" }}</span>
+            <span class="control-title">Global Gift Lock</span>
+          </div>
+          <p class="control-desc">
+            {{ isLocked ? "Gift opening is currently PAUSED for all users." : "Gift opening is currently ACTIVE for all users." }}
+          </p>
+        </div>
+
+        <!-- Big Toggle -->
+        <button class="big-toggle" [class.on]="!isLocked" [class.off]="isLocked" (click)="toggleLock()" [disabled]="isSaving">
+          <div class="big-toggle-knob">
+            <span>{{ isLocked ? "🔒" : "🔓" }}</span>
+          </div>
+          <span class="big-toggle-label">{{ isLocked ? "Locked" : "Open" }}</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Time Window Card -->
+    <div class="control-card mt-md">
+      <div class="control-card-header">
+        <span class="control-icon">⏰</span>
+        <span class="control-title">Time Window</span>
+        <!-- Inline Switch -->
+        <div class="inline-switch ml-auto" [class.on]="enableTimeWindow" (click)="enableTimeWindow = !enableTimeWindow">
+          <div class="inline-knob"></div>
+        </div>
+      </div>
+      <p class="control-desc mt-xs">
+        Gifts can only be opened within this time window. Outside it, they are automatically locked.
+      </p>
+
+      <!-- Time Pickers -->
+      <div class="time-pickers mt-md" [class.disabled]="!enableTimeWindow">
+        <div class="time-block">
+          <label class="time-label">From</label>
+          <input type="time" [(ngModel)]="openStartTime" name="startTime" class="time-input" [disabled]="!enableTimeWindow">
+        </div>
+        <div class="time-arrow">→</div>
+        <div class="time-block">
+          <label class="time-label">Until</label>
+          <input type="time" [(ngModel)]="openEndTime" name="endTime" class="time-input" [disabled]="!enableTimeWindow">
+        </div>
+      </div>
+
+      <div class="time-hint mt-sm" *ngIf="enableTimeWindow">
+        🕐 Users can open gifts between <strong>{{ openStartTime }}</strong> and <strong>{{ openEndTime }}</strong>
+      </div>
+    </div>
+
+    <!-- Shuffle Gift Boxes Card -->
+    <div class="control-card mt-md">
+      <div class="control-card-header">
+        <span class="control-icon">🔀</span>
+        <span class="control-title">Shuffle Gift Boxes</span>
+      </div>
+      <p class="control-desc mt-xs">
+        Randomize the position of all gift boxes. Users won't be able to recognize gift positions by order. Run this before each event.
+      </p>
+
+      <!-- Current Order Preview -->
+      <div class="order-preview mt-sm" *ngIf="shuffleOrder.length > 0">
+        <span class="time-label">New Display Order:</span>
+        <div class="order-chips mt-xs">
+          <span class="order-chip" *ngFor="let id of shuffleOrder">{{ id }}</span>
+        </div>
+      </div>
+
+      <button class="shuffle-btn mt-md" (click)="shuffleBoxes()" [disabled]="isShuffling">
+        <span *ngIf="!isShuffling">🔀 Shuffle Now</span>
+        <span *ngIf="isShuffling">Shuffling...</span>
+      </button>
+    </div>
+
+    <!-- Save Button -->
+    <button class="save-btn mt-lg" (click)="saveSettings()" [disabled]="isSaving">
+      <span *ngIf="!isSaving">💾 Save Settings</span>
+      <span *ngIf="isSaving">Saving...</span>
+    </button>
+
+    <!-- Status Message -->
+    <div class="status-toast" *ngIf="statusMessage" [class.toast-success]="isSuccess" [class.toast-error]="!isSuccess">
+      {{ statusMessage }}
+    </div>
+
+
+  </div>
+</div>

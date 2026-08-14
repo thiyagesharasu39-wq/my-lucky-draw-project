@@ -5,8 +5,10 @@ import (
 	"encoding/json"
 	"fmt"
 	"log"
+	"math/rand"
 	"net/http"
 	"os"
+	"sort"
 	"strings"
 	"time"
 
@@ -49,6 +51,7 @@ var mongoClient *mongo.Client
 var usersCollection *mongo.Collection
 var winnersCollection *mongo.Collection
 var giftConfigCollection *mongo.Collection
+var accessSettingsCollection *mongo.Collection
 
 func initMongoDB() {
 	// Load .env file
@@ -81,6 +84,7 @@ func initMongoDB() {
 	usersCollection = client.Database("lucky_draw").Collection("users")
 	winnersCollection = client.Database("lucky_draw").Collection("winners")
 	giftConfigCollection = client.Database("lucky_draw").Collection("gift_config")
+	accessSettingsCollection = client.Database("lucky_draw").Collection("access_settings")
 
 	// Seed database if empty
 	seedDatabase(ctx)
@@ -116,7 +120,7 @@ func seedDatabase(ctx context.Context) {
 func corsMiddleware(next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Access-Control-Allow-Origin", "*")
-		w.Header().Set("Access-Control-Allow-Methods", "POST, GET, OPTIONS, DELETE")
+		w.Header().Set("Access-Control-Allow-Methods", "POST, GET, OPTIONS, DELETE, PUT")
 		w.Header().Set("Access-Control-Allow-Headers", "Content-Type")
 		w.Header().Set("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0")
 		w.Header().Set("Pragma", "no-cache")
@@ -660,6 +664,127 @@ type BoxConfig struct {
 	Image  string `json:"image" bson:"image"`
 }
 
+type AccessSettings struct {
+	IsLocked      bool   `json:"isLocked" bson:"isLocked"`
+	OpenStartTime string `json:"openStartTime" bson:"openStartTime"` // "HH:MM" 24h format, empty = no restriction
+	OpenEndTime   string `json:"openEndTime" bson:"openEndTime"`     // "HH:MM" 24h format, empty = no restriction
+	DisplayOrder  []int  `json:"displayOrder" bson:"displayOrder"`   // custom gift box display order
+}
+
+func getAccessSettingsHandler(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+
+	var settings AccessSettings
+	err := accessSettingsCollection.FindOne(ctx, bson.M{}).Decode(&settings)
+	if err == mongo.ErrNoDocuments {
+		// Return defaults
+		settings = AccessSettings{IsLocked: false, OpenStartTime: "", OpenEndTime: ""}
+	} else if err != nil {
+		http.Error(w, "Database error", http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(settings)
+}
+
+func saveAccessSettingsHandler(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	var settings AccessSettings
+	if err := json.NewDecoder(r.Body).Decode(&settings); err != nil {
+		http.Error(w, "Invalid request body", http.StatusBadRequest)
+		return
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+
+	_, err := accessSettingsCollection.ReplaceOne(
+		ctx,
+		bson.M{},
+		settings,
+		options.Replace().SetUpsert(true),
+	)
+	if err != nil {
+		http.Error(w, "Failed to save settings", http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(map[string]string{"message": "Settings saved"})
+}
+
+
+// shuffleBoxesHandler randomly shuffles the display order of gift boxes
+// and saves it to access_settings collection.
+func shuffleBoxesHandler(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+
+	// Get all box IDs from gift config
+	cursor, err := giftConfigCollection.Find(ctx, bson.M{})
+	if err != nil {
+		http.Error(w, "Failed to query boxes", http.StatusInternalServerError)
+		return
+	}
+	defer cursor.Close(ctx)
+
+	var boxIds []int
+	for cursor.Next(ctx) {
+		var cfg BoxConfig
+		if err := cursor.Decode(&cfg); err == nil {
+			boxIds = append(boxIds, cfg.BoxID)
+		}
+	}
+
+	if len(boxIds) == 0 {
+		http.Error(w, "No gift boxes found", http.StatusBadRequest)
+		return
+	}
+
+	// Shuffle the box IDs randomly
+	r2 := rand.New(rand.NewSource(time.Now().UnixNano()))
+	r2.Shuffle(len(boxIds), func(i, j int) {
+		boxIds[i], boxIds[j] = boxIds[j], boxIds[i]
+	})
+
+	// Load existing settings and update DisplayOrder
+	var settings AccessSettings
+	findErr := accessSettingsCollection.FindOne(ctx, bson.M{}).Decode(&settings)
+	if findErr != nil {
+		settings = AccessSettings{}
+	}
+	settings.DisplayOrder = boxIds
+
+	_, err = accessSettingsCollection.ReplaceOne(
+		ctx,
+		bson.M{},
+		settings,
+		options.Replace().SetUpsert(true),
+	)
+	if err != nil {
+		http.Error(w, "Failed to save display order", http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(map[string]interface{}{
+		"message": "Gift boxes shuffled successfully",
+		"order":   boxIds,
+	})
+}
+
 func seedGiftConfig(ctx context.Context) {
 	count, err := giftConfigCollection.CountDocuments(ctx, bson.M{})
 	if err != nil {
@@ -714,7 +839,26 @@ func getGiftConfigHandler(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	// Always ensure configs are sorted by boxId
+	// Load the saved display order from access settings
+	var settings AccessSettings
+	settingsErr := accessSettingsCollection.FindOne(ctx, bson.M{}).Decode(&settings)
+
+	if settingsErr == nil && len(settings.DisplayOrder) == len(configs) {
+		// Re-order configs by the saved display order
+		orderMap := make(map[int]int) // boxId -> position
+		for pos, boxId := range settings.DisplayOrder {
+			orderMap[boxId] = pos
+		}
+		sort.Slice(configs, func(i, j int) bool {
+			return orderMap[configs[i].BoxID] < orderMap[configs[j].BoxID]
+		})
+	} else {
+		// Default: sort by boxId
+		sort.Slice(configs, func(i, j int) bool {
+			return configs[i].BoxID < configs[j].BoxID
+		})
+	}
+
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(configs)
 }
@@ -791,6 +935,16 @@ func main() {
 			http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 		}
 	}))
+	http.HandleFunc("/api/access-settings", corsMiddleware(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodGet {
+			getAccessSettingsHandler(w, r)
+		} else if r.Method == http.MethodPost {
+			saveAccessSettingsHandler(w, r)
+		} else {
+			http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		}
+	}))
+	http.HandleFunc("/api/shuffle-boxes", corsMiddleware(shuffleBoxesHandler))
 	http.HandleFunc("/api/winners", corsMiddleware(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method == http.MethodPost {
 			createWinnerLogHandler(w, r)

@@ -7,6 +7,7 @@ import { AdminLayoutComponent } from './pages/admin-layout/admin-layout.componen
 import { AdminWinnersComponent } from './pages/admin-winners/admin-winners.component';
 import { AdminUsersComponent } from './pages/admin-users/admin-users.component';
 import { AdminBoxesComponent } from './pages/admin-boxes/admin-boxes.component';
+import { AdminSettingsComponent } from './pages/admin-settings/admin-settings.component';
 
 export const routes: Routes = [
   { path: '', component: LoginComponent },
@@ -20,7 +21,8 @@ export const routes: Routes = [
       { path: '', redirectTo: 'winners', pathMatch: 'full' },
       { path: 'winners', component: AdminWinnersComponent },
       { path: 'users', component: AdminUsersComponent },
-      { path: 'boxes', component: AdminBoxesComponent }
+      { path: 'boxes', component: AdminBoxesComponent },
+      { path: 'settings', component: AdminSettingsComponent }
     ]
   },
 

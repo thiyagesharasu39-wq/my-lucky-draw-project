@@ -1,9 +1,10 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, signal, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { AuthService } from '../../services/auth.service';
 import { GiftService } from '../../services/gift.service';
+import jsPDF from 'jspdf';
 
 @Component({
   selector: 'app-admin-boxes',
@@ -12,7 +13,7 @@ import { GiftService } from '../../services/gift.service';
   templateUrl: './admin-boxes.component.html',
   styleUrls: ['./admin-boxes.component.css']
 })
-export class AdminBoxesComponent {
+export class AdminBoxesComponent implements OnInit {
   private authService = inject(AuthService);
   private giftService = inject(GiftService);
   private router = inject(Router);
@@ -22,6 +23,19 @@ export class AdminBoxesComponent {
   showProofModal = false;
   selectedScreenshot = '';
   boxes = this.giftService.boxes;
+
+  async ngOnInit() {
+    const user = this.authService.currentUser();
+    if (!user?.isAdmin) {
+      this.router.navigate(['/']);
+      return;
+    }
+    // Always load fresh boxes so the grid is populated
+    this.giftService.resetBoxState();
+    await this.giftService.loadBoxes();
+    await this.fetchLogs();
+    await this.fetchUsers();
+  }
 
   newUsername = '';
   newPassword = '';
@@ -266,15 +280,7 @@ export class AdminBoxesComponent {
     reader.readAsDataURL(file);
   }
 
-  async ngOnInit() {
-    const user = this.authService.currentUser();
-    if (!user?.isAdmin) {
-      this.router.navigate(['/']);
-      return;
-    }
-    await this.fetchLogs();
-    await this.fetchUsers();
-  }
+
 
   async fetchLogs() {
     try {
@@ -461,6 +467,122 @@ export class AdminBoxesComponent {
     } catch (err: any) {
       this.editStatusMessage = err.message || 'Failed to update user.';
       this.isEditSuccess = false;
+    }
+  }
+  isExportingPDF = false;
+
+  async exportPDF() {
+    this.isExportingPDF = true;
+    try {
+      const doc = new jsPDF('p', 'mm', 'a4');
+      const pageWidth = doc.internal.pageSize.getWidth();
+      const pageHeight = doc.internal.pageSize.getHeight();
+      const margin = 14;
+      const contentWidth = pageWidth - margin * 2;
+
+      // Header
+      doc.setFillColor(7, 21, 39);
+      doc.rect(0, 0, pageWidth, 28, 'F');
+      doc.setTextColor(229, 193, 88);
+      doc.setFontSize(16);
+      doc.setFont('helvetica', 'bold');
+      doc.text('Nithi Maram 2.0 - Winner Logs', margin, 10);
+      doc.setFontSize(9);
+      doc.setFont('helvetica', 'normal');
+      doc.setTextColor(200, 200, 200);
+      const now = new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' });
+      doc.text('Exported: ' + now, margin, 17);
+      doc.text('Total Participants: ' + this.winnerLogs().length, margin, 23);
+
+      let y = 35;
+      const logs = this.winnerLogs();
+
+      for (let i = 0; i < logs.length; i++) {
+        const log = logs[i];
+        const cardHeight = log.screenshot ? 80 : 32;
+
+        if (y + cardHeight > pageHeight - 15) {
+          doc.addPage();
+          y = 15;
+        }
+
+        // Card background
+        doc.setFillColor(10, 34, 64);
+        doc.roundedRect(margin, y, contentWidth, cardHeight, 3, 3, 'F');
+        doc.setDrawColor(229, 193, 88);
+        doc.setLineWidth(0.3);
+        doc.roundedRect(margin, y, contentWidth, cardHeight, 3, 3, 'S');
+
+        // Row number
+        doc.setFillColor(229, 193, 88);
+        doc.circle(margin + 6, y + 7, 4, 'F');
+        doc.setTextColor(7, 21, 39);
+        doc.setFontSize(8);
+        doc.setFont('helvetica', 'bold');
+        doc.text(String(i + 1), margin + 6, y + 9.5, { align: 'center' });
+
+        // Name
+        doc.setTextColor(229, 193, 88);
+        doc.setFontSize(11);
+        doc.text(log.username || 'Unknown', margin + 14, y + 8);
+
+        // Box ID
+        doc.setTextColor(180, 180, 200);
+        doc.setFontSize(8);
+        doc.setFont('helvetica', 'normal');
+        doc.text('Box #' + log.boxId, margin + 14, y + 14);
+
+        // Result
+        doc.setTextColor(134, 239, 172);
+        doc.setFontSize(9);
+        doc.setFont('helvetica', 'bold');
+        doc.text(log.result || '-', margin + 65, y + 8);
+
+        // Time
+        doc.setTextColor(148, 163, 184);
+        doc.setFontSize(8);
+        doc.setFont('helvetica', 'normal');
+        const openedAt = log.openedAt
+          ? new Date(log.openedAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })
+          : '-';
+        doc.text('Time: ' + openedAt, margin + 65, y + 15);
+
+        // Proof image
+        if (log.screenshot) {
+          try {
+            const imgX = margin + 4;
+            const imgY = y + 22;
+            const imgW = contentWidth - 8;
+            const imgH = 52;
+            doc.setFillColor(5, 15, 28);
+            doc.rect(imgX, imgY, imgW, imgH, 'F');
+            doc.addImage(log.screenshot, 'JPEG', imgX, imgY, imgW, imgH, undefined, 'FAST');
+            doc.setTextColor(148, 163, 184);
+            doc.setFontSize(7);
+            doc.text('Proof Screenshot:', imgX, imgY - 1);
+          } catch (e) {
+            doc.setTextColor(239, 68, 68);
+            doc.setFontSize(8);
+            doc.text('[Proof image could not be rendered]', margin + 4, y + 38);
+          }
+        } else {
+          doc.setTextColor(100, 100, 120);
+          doc.setFontSize(8);
+          doc.text('No proof image', margin + 4, y + 24);
+        }
+
+        y += cardHeight + 5;
+      }
+
+      // Footer
+      doc.setFontSize(7);
+      doc.setTextColor(100, 100, 120);
+      doc.text('Nithi Maram 2.0 - Confidential Winner Report', margin, pageHeight - 5);
+
+      const dateStr = new Date().toISOString().slice(0, 10);
+      doc.save('NithiMaram-Winners-' + dateStr + '.pdf');
+    } finally {
+      this.isExportingPDF = false;
     }
   }
 }

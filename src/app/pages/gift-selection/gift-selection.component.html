@@ -19,11 +19,18 @@
     <p class="text-muted">Please wait a moment.</p>
   </div>
 
-  <div class="already-opened-banner glass-panel mt-md text-center" *ngIf="!isLoading() && hasOpened()">
+  <!-- Access Locked Banner -->
+  <div class="access-locked-banner glass-panel mt-md text-center" *ngIf="!isLoading() && isLocked()">
+    <div style="font-size: 3rem; margin-bottom: 0.75rem;">🔒</div>
+    <h3 class="text-primary m-0">Gifts Locked</h3>
+    <p class="text-muted mt-xs" style="line-height: 1.5;">{{ lockMessage() }}</p>
+  </div>
+
+  <div class="already-opened-banner glass-panel mt-md text-center" *ngIf="!isLoading() && hasOpened() && !isLocked()">
     <p class="warning-text">⚠️ You have already selected a box today! Try again tomorrow.</p>
   </div>
 
-  <div class="gift-grid mt-lg" *ngIf="!isLoading()">
+  <div class="gift-grid mt-lg" *ngIf="!isLoading() && !isLocked()">
     <div class="gift-card glass-panel" 
          *ngFor="let box of boxes()" 
          [class.opened]="box.isOpen"

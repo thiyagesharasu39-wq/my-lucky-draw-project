@@ -85,13 +85,24 @@
   <div class="logs-section" *ngIf="activeTab === 'winners'">
     <div class="flex-row justify-between align-center mb-md">
       <h3 class="text-primary m-0">Winner Logs & Proof</h3>
-      <button 
-        *ngIf="winnerLogs().length > 0"
-        class="btn btn-secondary btn-sm btn-delete" 
-        (click)="confirmDeleteAllLogs()"
-        style="width: auto; padding: 0.4rem 0.8rem;">
-        🗑️ Delete All
-      </button>
+      <div style="display:flex;gap:0.5rem;align-items:center;">
+        <button
+          *ngIf="winnerLogs().length > 0"
+          class="btn btn-sm"
+          (click)="exportPDF()"
+          [disabled]="isExportingPDF"
+          style="width:auto;padding:0.4rem 0.9rem;background:linear-gradient(135deg,#e5c158,#a28328);color:#071527;font-weight:700;border:none;border-radius:8px;cursor:pointer;font-family:inherit;">
+          <span *ngIf="!isExportingPDF">📥 Export PDF</span>
+          <span *ngIf="isExportingPDF">Generating...</span>
+        </button>
+        <button 
+          *ngIf="winnerLogs().length > 0"
+          class="btn btn-secondary btn-sm btn-delete" 
+          (click)="confirmDeleteAllLogs()"
+          style="width: auto; padding: 0.4rem 0.8rem;">
+          🗑️ Delete All
+        </button>
+      </div>
     </div>
     
     <div *ngIf="winnerLogs().length === 0" class="empty-state glass-panel text-center p-lg">
