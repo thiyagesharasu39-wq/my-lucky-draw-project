@@ -1,1 +1,46 @@
-/* You can add global styles to this file, and also import other style files */
+/* Global design tokens & base reset for Vetrivel Tiles Business Management System */
+:root {
+  --vt-navy-950: #06142e;
+  --vt-navy-900: #082047;
+  --vt-navy-800: #0f3268;
+  --vt-navy-700: #1b4482;
+  --vt-gold-600: #9f7520;
+  --vt-gold-500: #c89b3c;
+  --vt-gold-400: #deb964;
+  --vt-gold-100: #fbf5e6;
+  --vt-bg-page: #f4f6f9;
+  --vt-surface: #ffffff;
+  --vt-border: #d9e0ea;
+  --vt-text-primary: #0d1b34;
+  --vt-text-secondary: #53627a;
+  --vt-text-muted: #78869d;
+  --vt-danger: #c62828;
+  --vt-danger-bg: #fef2f2;
+  --vt-danger-border: #fecaca;
+  --vt-success: #166534;
+  --vt-success-bg: #f0fdf4;
+  --vt-success-border: #bbf7d0;
+  --vt-info: #0c4a6e;
+  --vt-info-bg: #f0f9ff;
+  --vt-info-border: #bae6fd;
+  --vt-font-sans: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont,
+    'Segoe UI', Roboto, sans-serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  font-family: var(--vt-font-sans);
+  color: var(--vt-text-primary);
+  background-color: var(--vt-bg-page);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
