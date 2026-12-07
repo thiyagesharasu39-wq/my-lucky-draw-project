@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { authGuard, guestGuard } from './core/guards/auth.guard';
+import { adminGuard, authGuard, guestGuard } from './core/guards/auth.guard';
 
 export const routes: Routes = [
   {
@@ -12,13 +12,40 @@ export const routes: Routes = [
     title: 'Login | Vetrivel Tiles',
   },
   {
-    path: 'dashboard',
+    path: '',
     canActivate: [authGuard],
     loadComponent: () =>
-      import('./features/dashboard/dashboard.component').then(
-        (m) => m.DashboardComponent
+      import('./layout/main-layout/main-layout.component').then(
+        (m) => m.MainLayoutComponent
       ),
-    title: 'Dashboard | Vetrivel Tiles',
+    children: [
+      {
+        path: 'dashboard',
+        loadComponent: () =>
+          import('./features/dashboard/dashboard.component').then(
+            (m) => m.DashboardComponent
+          ),
+        title: 'Dashboard | Vetrivel Tiles',
+      },
+      {
+        path: 'admin/roles',
+        canActivate: [adminGuard],
+        loadComponent: () =>
+          import('./features/admin/roles/roles.component').then(
+            (m) => m.RolesComponent
+          ),
+        title: 'Roles Management | Vetrivel Tiles',
+      },
+      {
+        path: 'admin/users',
+        canActivate: [adminGuard],
+        loadComponent: () =>
+          import('./features/admin/users/users.component').then(
+            (m) => m.UsersComponent
+          ),
+        title: 'Users Management | Vetrivel Tiles',
+      },
+    ],
   },
   {
     path: 'login',

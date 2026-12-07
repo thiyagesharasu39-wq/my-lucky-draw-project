@@ -1,0 +1,117 @@
+{
+  "table": {
+    "title": "Users Management",
+    "subtitle": "Manage staff and administrator accounts for Vetrivel Tiles.",
+    "addButtonLabel": "Add User",
+    "searchPlaceholder": "Search users by name, email, or role...",
+    "pageSize": 10,
+    "columns": [
+      {
+        "field": "id",
+        "headerName": "ID",
+        "width": 90
+      },
+      {
+        "field": "name",
+        "headerName": "Full Name",
+        "minWidth": 150,
+        "flex": 1.2
+      },
+      {
+        "field": "email",
+        "headerName": "Email Address",
+        "minWidth": 200,
+        "flex": 1.6
+      },
+      {
+        "field": "role",
+        "headerName": "Role",
+        "width": 130
+      },
+      {
+        "field": "is_active",
+        "headerName": "Status",
+        "type": "boolean",
+        "width": 125
+      },
+      {
+        "field": "created_at",
+        "headerName": "Created",
+        "type": "date",
+        "width": 135
+      }
+    ],
+    "actions": {
+      "view": true,
+      "edit": true,
+      "delete": true
+    }
+  },
+  "form": {
+    "titles": {
+      "create": "Add New User",
+      "edit": "Edit User",
+      "view": "User Details"
+    },
+    "subtitles": {
+      "create": "Create a new system account with a secure password",
+      "edit": "Update user details, role, or status",
+      "view": "Read-only user account summary"
+    },
+    "submitLabels": {
+      "create": "Create User",
+      "edit": "Update User"
+    },
+    "fields": [
+      {
+        "key": "name",
+        "label": "Full Name",
+        "type": "text",
+        "placeholder": "e.g. Karthik Sundaram",
+        "required": true,
+        "maxLength": 100
+      },
+      {
+        "key": "email",
+        "label": "Email Address",
+        "type": "email",
+        "placeholder": "user@vetriveltiles.com",
+        "required": true,
+        "email": true,
+        "maxLength": 150
+      },
+      {
+        "key": "role",
+        "label": "Assigned Role",
+        "type": "select",
+        "placeholder": "Select role",
+        "required": true,
+        "defaultValue": "admin",
+        "options": [
+          {
+            "label": "Administrator",
+            "value": "admin"
+          }
+        ]
+      },
+      {
+        "key": "password",
+        "label": "Password",
+        "type": "password",
+        "placeholder": "Minimum 8 characters",
+        "requiredOnCreate": true,
+        "minLength": 8,
+        "maxLength": 255,
+        "hint": "Stored securely using bcrypt hash",
+        "editHint": "Leave blank to keep the existing password"
+      },
+      {
+        "key": "is_active",
+        "label": "Account is Active",
+        "type": "checkbox",
+        "defaultValue": true,
+        "colSpan": 2
+      }
+    ]
+  }
+}

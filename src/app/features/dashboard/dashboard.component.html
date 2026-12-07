@@ -1,37 +1,34 @@
-<main class="dashboard-shell">
-  <header class="dashboard-header">
-    <div class="brand">
-      <img
-        src="assets/images/vetrivel-tiles-logo.png"
-        alt="Vetrivel Tiles"
-        class="brand-logo"
-      />
-      <div>
-        <h1>Vetrivel Tiles — Admin Dashboard</h1>
-        <p>Business Management System</p>
-      </div>
-    </div>
-
-    <div class="user-actions">
-      @if (currentUser(); as user) {
-        <div class="user-pill">
-          <span class="user-name">{{ user.name }}</span>
-          <span class="user-role">{{ user.role }}</span>
-        </div>
-      }
-      <button type="button" class="logout-btn" (click)="onLogout()">
-        Sign Out
-      </button>
-    </div>
-  </header>
-
-  <section class="welcome-card">
-    <h2>Signed in successfully</h2>
-    @if (currentUser(); as user) {
-      <p>
-        Welcome back, <strong>{{ user.name }}</strong> ({{ user.email }}). Your
-        admin session is protected by JWT authentication.
+<section class="dashboard-overview">
+  <div class="hero-card">
+    <div>
+      <p class="eyebrow">Vetrivel Tiles &bull; Coimbatore</p>
+      <h1>
+        Welcome back@if (currentUser(); as user) {, {{ user.name }}}
+      </h1>
+      <p class="subtitle">
+        Use the Mega Menu above to manage access control, showroom users, and
+        business operations.
       </p>
-    }
-  </section>
-</main>
+    </div>
+  </div>
+
+  @if (currentUser()?.role === 'admin') {
+    <div class="quick-grid">
+      <a routerLink="/admin/roles" class="quick-card">
+        <span class="card-icon"><i class="pi pi-id-card"></i></span>
+        <div>
+          <h3>Roles Management</h3>
+          <p>Create, view, edit, and manage role access definitions.</p>
+        </div>
+      </a>
+
+      <a routerLink="/admin/users" class="quick-card">
+        <span class="card-icon"><i class="pi pi-users"></i></span>
+        <div>
+          <h3>Users Management</h3>
+          <p>Manage staff accounts, assigned roles, and active status.</p>
+        </div>
+      </a>
+    </div>
+  }
+</section>

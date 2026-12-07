@@ -1,0 +1,142 @@
+.table-card {
+  background: var(--vt-surface);
+  border: 1px solid #e2e8f0;
+  border-radius: 18px;
+  padding: 1.5rem;
+  box-shadow: 0 12px 28px rgba(8, 32, 71, 0.06);
+}
+
+.table-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 1.25rem;
+}
+
+.toolbar-title {
+  h2 {
+    margin: 0;
+    font-size: 1.35rem;
+    font-weight: 700;
+    color: var(--vt-navy-900);
+  }
+
+  p {
+    margin: 0.25rem 0 0;
+    font-size: 0.875rem;
+    color: var(--vt-text-secondary);
+  }
+}
+
+.toolbar-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.search-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.search-icon {
+  position: absolute;
+  left: 0.85rem;
+  font-size: 0.85rem;
+  color: var(--vt-text-muted);
+  pointer-events: none;
+}
+
+.search-input {
+  min-width: 240px;
+  height: 40px;
+  padding: 0.45rem 2rem 0.45rem 2.3rem;
+  border: 1.5px solid var(--vt-border);
+  border-radius: 10px;
+  font: inherit;
+  font-size: 0.875rem;
+  color: var(--vt-text-primary);
+  background: #ffffff;
+
+  &:focus {
+    outline: none;
+    border-color: var(--vt-navy-800);
+    box-shadow: 0 0 0 3px rgba(15, 50, 104, 0.1);
+  }
+}
+
+.clear-btn {
+  position: absolute;
+  right: 0.5rem;
+  border: none;
+  background: none;
+  font-size: 1.1rem;
+  color: var(--vt-text-muted);
+  cursor: pointer;
+}
+
+.add-btn {
+  height: 40px;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0 1.1rem;
+  border: none;
+  border-radius: 10px;
+  background: linear-gradient(135deg, var(--vt-navy-900), var(--vt-navy-800));
+  color: #ffffff;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 8px 18px rgba(8, 32, 71, 0.18);
+
+  i {
+    color: var(--vt-gold-400);
+  }
+
+  &:hover {
+    opacity: 0.94;
+  }
+}
+
+.loading-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.85rem;
+  padding: 0.4rem 0.85rem;
+  border-radius: 999px;
+  background: var(--vt-gold-100);
+  color: var(--vt-gold-600);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.loader-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--vt-gold-500);
+}
+
+.ag-grid-host {
+  display: block;
+  width: 100%;
+  min-height: 220px;
+}
+
+@media (max-width: 640px) {
+  .table-card {
+    padding: 1rem;
+  }
+
+  .search-input {
+    min-width: 180px;
+    width: 100%;
+  }
+}

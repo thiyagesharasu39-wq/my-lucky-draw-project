@@ -1,0 +1,92 @@
+.confirm-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 110;
+  background: rgba(6, 20, 46, 0.6);
+  backdrop-filter: blur(3px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+}
+
+.confirm-card {
+  width: 100%;
+  max-width: 420px;
+  background: #ffffff;
+  border-radius: 18px;
+  padding: 1.75rem;
+  text-align: center;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 22px 48px rgba(6, 20, 46, 0.25);
+
+  h3 {
+    margin: 0.75rem 0 0.4rem;
+    color: var(--vt-navy-900);
+    font-size: 1.15rem;
+  }
+
+  p {
+    margin: 0;
+    color: var(--vt-text-secondary);
+    font-size: 0.92rem;
+    line-height: 1.5;
+  }
+}
+
+.confirm-icon {
+  width: 48px;
+  height: 48px;
+  margin: 0 auto;
+  border-radius: 50%;
+  background: var(--vt-danger-bg);
+  color: var(--vt-danger);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.3rem;
+}
+
+.confirm-error {
+  margin-top: 1rem;
+  padding: 0.65rem 0.85rem;
+  border-radius: 10px;
+  background: var(--vt-danger-bg);
+  border: 1px solid var(--vt-danger-border);
+  color: var(--vt-danger);
+  font-size: 0.84rem;
+}
+
+.confirm-actions {
+  display: flex;
+  justify-content: center;
+  gap: 0.75rem;
+  margin-top: 1.35rem;
+
+  button {
+    min-height: 40px;
+    padding: 0 1.2rem;
+    border-radius: 10px;
+    font: inherit;
+    font-size: 0.875rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+}
+
+.btn-cancel {
+  border: 1.5px solid var(--vt-border);
+  background: #ffffff;
+  color: var(--vt-navy-900);
+}
+
+.btn-danger {
+  border: none;
+  background: var(--vt-danger);
+  color: #ffffff;
+
+  &:disabled {
+    opacity: 0.7;
+    cursor: not-allowed;
+  }
+}

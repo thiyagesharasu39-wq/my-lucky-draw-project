@@ -1,0 +1,65 @@
+<section class="table-card">
+  <div class="table-toolbar">
+    <div class="toolbar-title">
+      <h2>{{ config.title }}</h2>
+      @if (config.subtitle) {
+        <p>{{ config.subtitle }}</p>
+      }
+    </div>
+
+    <div class="toolbar-controls">
+      <div class="search-box">
+        <i class="pi pi-search search-icon" aria-hidden="true"></i>
+        <input
+          type="search"
+          class="search-input"
+          [value]="quickFilterText()"
+          (input)="onSearchInput($event)"
+          [placeholder]="config.searchPlaceholder || 'Search records...'"
+          aria-label="Search table records"
+        />
+        @if (quickFilterText()) {
+          <button
+            type="button"
+            class="clear-btn"
+            aria-label="Clear search"
+            (click)="clearSearch()"
+          >
+            &times;
+          </button>
+        }
+      </div>
+
+      <button type="button" class="add-btn" (click)="onCreateClick()">
+        <i class="pi pi-plus" aria-hidden="true"></i>
+        <span>{{ config.addButtonLabel }}</span>
+      </button>
+    </div>
+  </div>
+
+  @if (loading) {
+    <div class="loading-bar" role="status">
+      <span class="loader-dot"></span>
+      <span>Loading records...</span>
+    </div>
+  }
+
+  <div class="vt-ag-grid-wrapper">
+    @if (isBrowser) {
+      <ag-grid-angular
+        class="ag-grid-host"
+        [theme]="gridTheme"
+        [rowData]="rowData"
+        [columnDefs]="columnDefs"
+        [defaultColDef]="defaultColDef"
+        [pagination]="true"
+        [paginationPageSize]="config.pageSize || 10"
+        [paginationPageSizeSelector]="[10, 25, 50]"
+        [domLayout]="'autoHeight'"
+        [animateRows]="true"
+        [suppressCellFocus]="true"
+        (gridReady)="onGridReady($event)"
+      />
+    }
+  </div>
+</section>

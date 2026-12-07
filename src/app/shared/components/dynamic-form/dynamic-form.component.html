@@ -1,0 +1,162 @@
+@if (open) {
+  <div
+    class="modal-backdrop"
+    role="dialog"
+    aria-modal="true"
+    [attr.aria-label]="modalTitle"
+    (click)="onBackdropClick($event)"
+  >
+    <div class="modal-dialog">
+      <header class="modal-header">
+        <div>
+          <h3>{{ modalTitle }}</h3>
+          @if (modalSubtitle) {
+            <p>{{ modalSubtitle }}</p>
+          }
+        </div>
+        <button
+          type="button"
+          class="close-btn"
+          aria-label="Close dialog"
+          [disabled]="submitting"
+          (click)="onClose()"
+        >
+          &times;
+        </button>
+      </header>
+
+      <form class="modal-body" [formGroup]="form" (ngSubmit)="onSubmit()" novalidate>
+        @if (errorMessage) {
+          <div class="form-alert" role="alert">
+            <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
+            <span>{{ errorMessage }}</span>
+          </div>
+        }
+
+        <div class="fields-grid">
+          @for (field of visibleFields; track field.key) {
+            <div
+              class="field-item"
+              [class.col-span-2]="field.colSpan === 2"
+            >
+              @if (field.type === 'checkbox') {
+                <label class="checkbox-row" [for]="field.key">
+                  <input
+                    [id]="field.key"
+                    type="checkbox"
+                    [formControlName]="field.key"
+                  />
+                  <span>{{ field.label }}</span>
+                </label>
+              } @else {
+                <label class="field-label" [for]="field.key">
+                  {{ field.label }}
+                  @if (
+                    mode !== 'view' &&
+                    (field.required || (mode === 'create' && field.requiredOnCreate))
+                  ) {
+                    <span class="req-star">*</span>
+                  }
+                </label>
+
+                @if (field.type === 'select') {
+                  <select
+                    [id]="field.key"
+                    class="field-control"
+                    [class.is-invalid]="isFieldInvalid(field.key)"
+                    [formControlName]="field.key"
+                  >
+                    <option value="" disabled>
+                      {{ field.placeholder || 'Select an option' }}
+                    </option>
+                    @for (opt of field.options || []; track opt.value) {
+                      <option [ngValue]="opt.value">{{ opt.label }}</option>
+                    }
+                  </select>
+                } @else if (field.type === 'textarea') {
+                  <textarea
+                    [id]="field.key"
+                    rows="3"
+                    class="field-control textarea-control"
+                    [class.is-invalid]="isFieldInvalid(field.key)"
+                    [formControlName]="field.key"
+                    [placeholder]="field.placeholder || ''"
+                  ></textarea>
+                } @else if (field.type === 'password') {
+                  <div class="password-wrap">
+                    <input
+                      [id]="field.key"
+                      [type]="isPasswordVisible(field.key) ? 'text' : 'password'"
+                      class="field-control has-toggle"
+                      [class.is-invalid]="isFieldInvalid(field.key)"
+                      [formControlName]="field.key"
+                      [placeholder]="field.placeholder || ''"
+                      autocomplete="new-password"
+                    />
+                    <button
+                      type="button"
+                      class="toggle-eye"
+                      (click)="togglePassword(field.key)"
+                      [attr.aria-label]="isPasswordVisible(field.key) ? 'Hide password' : 'Show password'"
+                    >
+                      <i
+                        class="pi"
+                        [class.pi-eye-slash]="isPasswordVisible(field.key)"
+                        [class.pi-eye]="!isPasswordVisible(field.key)"
+                      ></i>
+                    </button>
+                  </div>
+                } @else {
+                  <input
+                    [id]="field.key"
+                    [type]="field.type"
+                    class="field-control"
+                    [class.is-invalid]="isFieldInvalid(field.key)"
+                    [formControlName]="field.key"
+                    [placeholder]="field.placeholder || ''"
+                  />
+                }
+              }
+
+              @if (mode === 'edit' && field.editHint) {
+                <small class="field-hint">{{ field.editHint }}</small>
+              } @else if (mode !== 'view' && field.hint) {
+                <small class="field-hint">{{ field.hint }}</small>
+              }
+
+              @if (isFieldInvalid(field.key)) {
+                <p class="field-error" role="alert">{{ getFieldError(field) }}</p>
+              }
+            </div>
+          }
+        </div>
+
+        <footer class="modal-footer">
+          <button
+            type="button"
+            class="btn-secondary"
+            [disabled]="submitting"
+            (click)="onClose()"
+          >
+            {{ mode === 'view' ? 'Close' : 'Cancel' }}
+          </button>
+
+          @if (mode !== 'view') {
+            <button
+              type="submit"
+              class="btn-primary"
+              [disabled]="form.invalid || submitting"
+            >
+              @if (submitting) {
+                <span class="btn-spinner" aria-hidden="true"></span>
+                <span>Saving...</span>
+              } @else {
+                <span>{{ submitLabel }}</span>
+              }
+            </button>
+          }
+        </footer>
+      </form>
+    </div>
+  </div>
+}

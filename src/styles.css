@@ -1,3 +1,5 @@
+@import 'primeicons/primeicons.css';
+
 /* Global design tokens & base reset for Vetrivel Tiles Business Management System */
 :root {
   --vt-navy-950: #06142e;
@@ -43,4 +45,174 @@ body {
   background-color: var(--vt-bg-page);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+/* PrimeNG MegaMenu custom Vetrivel Tiles Dark Navy & Gold theme */
+.vt-megamenu.p-megamenu {
+  background: linear-gradient(90deg, var(--vt-navy-950) 0%, var(--vt-navy-900) 55%, var(--vt-navy-800) 100%);
+  border: none;
+  border-bottom: 2px solid rgba(200, 155, 60, 0.55);
+  border-radius: 0;
+  padding: 0.55rem 1.5rem;
+  color: #ffffff;
+  box-shadow: 0 10px 26px rgba(6, 20, 46, 0.16);
+}
+
+.vt-megamenu .p-megamenu-root-list {
+  gap: 0.35rem;
+}
+
+.vt-megamenu .p-megamenu-root-list > .p-megamenu-item > .p-megamenu-item-content {
+  border-radius: 10px;
+  color: rgba(241, 245, 252, 0.92);
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.vt-megamenu .p-megamenu-root-list > .p-megamenu-item > .p-megamenu-item-content .p-megamenu-item-link,
+.vt-megamenu .p-megamenu-root-list > .p-megamenu-item > .p-megamenu-item-content .p-megamenu-item-icon,
+.vt-megamenu .p-megamenu-root-list > .p-megamenu-item > .p-megamenu-item-content .p-megamenu-submenu-icon {
+  color: inherit;
+}
+
+.vt-megamenu .p-megamenu-root-list > .p-megamenu-item:not(.p-disabled) > .p-megamenu-item-content:hover,
+.vt-megamenu .p-megamenu-root-list > .p-megamenu-item.p-megamenu-item-active > .p-megamenu-item-content {
+  background: rgba(200, 155, 60, 0.18);
+  color: var(--vt-gold-400);
+}
+
+.vt-megamenu .p-megamenu-overlay {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-top: 3px solid var(--vt-gold-500);
+  border-radius: 14px;
+  box-shadow: 0 18px 40px rgba(8, 32, 71, 0.16);
+  padding: 0.75rem;
+  margin-top: 0.4rem;
+}
+
+.vt-megamenu .p-megamenu-submenu-label {
+  color: var(--vt-gold-600);
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  padding: 0.45rem 0.75rem;
+}
+
+.vt-megamenu .p-megamenu-submenu .p-megamenu-item-link {
+  color: var(--vt-navy-900);
+  border-radius: 8px;
+  padding: 0.55rem 0.75rem;
+  font-weight: 500;
+}
+
+.vt-megamenu .p-megamenu-submenu .p-megamenu-item-content:hover {
+  background: var(--vt-gold-100);
+  color: var(--vt-navy-950);
+}
+
+.vt-megamenu .p-megamenu-button {
+  color: var(--vt-gold-400);
+}
+
+@media (max-width: 960px) {
+  .vt-megamenu .p-megamenu-root-list {
+    background: var(--vt-navy-900);
+    border: 1px solid rgba(200, 155, 60, 0.35);
+    border-radius: 12px;
+    padding: 0.5rem;
+  }
+
+  .vt-megamenu .p-megamenu-submenu .p-megamenu-item-link,
+  .vt-megamenu .p-megamenu-submenu-label {
+    color: #e6edf8;
+  }
+
+  .vt-megamenu .p-megamenu-submenu .p-megamenu-item-content:hover {
+    background: rgba(200, 155, 60, 0.22);
+    color: var(--vt-gold-400);
+  }
+}
+
+/* Shared AG Grid theme integration for Vetrivel Tiles */
+.vt-ag-grid-wrapper {
+  width: 100%;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid var(--vt-border);
+  background: #ffffff;
+}
+
+.vt-grid-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  height: 100%;
+}
+
+.vt-action-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  padding: 0.3rem 0.6rem;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  line-height: 1.2;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.vt-action-view {
+  background: #eef4ff;
+  color: var(--vt-navy-800);
+  border-color: #d6e4ff;
+}
+
+.vt-action-view:hover {
+  background: #dce8ff;
+}
+
+.vt-action-edit {
+  background: var(--vt-gold-100);
+  color: var(--vt-gold-600);
+  border-color: rgba(200, 155, 60, 0.45);
+}
+
+.vt-action-edit:hover {
+  background: #f6e7c3;
+}
+
+.vt-action-delete {
+  background: var(--vt-danger-bg);
+  color: var(--vt-danger);
+  border-color: var(--vt-danger-border);
+}
+
+.vt-action-delete:hover {
+  background: #fee2e2;
+}
+
+.vt-status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.2rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.vt-status-active {
+  background: var(--vt-success-bg);
+  color: var(--vt-success);
+  border: 1px solid var(--vt-success-border);
+}
+
+.vt-status-inactive {
+  background: #f1f5f9;
+  color: #475569;
+  border: 1px solid #cbd5e1;
 }

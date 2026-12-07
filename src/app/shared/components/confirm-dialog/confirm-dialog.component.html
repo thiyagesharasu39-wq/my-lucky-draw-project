@@ -1,0 +1,39 @@
+@if (open) {
+  <div
+    class="confirm-backdrop"
+    role="alertdialog"
+    aria-modal="true"
+    [attr.aria-label]="title"
+  >
+    <div class="confirm-card">
+      <div class="confirm-icon">
+        <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+      </div>
+      <h3>{{ title }}</h3>
+      <p>{{ message }}</p>
+
+      @if (errorMessage) {
+        <div class="confirm-error" role="alert">{{ errorMessage }}</div>
+      }
+
+      <div class="confirm-actions">
+        <button
+          type="button"
+          class="btn-cancel"
+          [disabled]="loading"
+          (click)="onCancel()"
+        >
+          Cancel
+        </button>
+        <button
+          type="button"
+          class="btn-danger"
+          [disabled]="loading"
+          (click)="onConfirm()"
+        >
+          {{ loading ? 'Deleting...' : confirmLabel }}
+        </button>
+      </div>
+    </div>
+  </div>
+}

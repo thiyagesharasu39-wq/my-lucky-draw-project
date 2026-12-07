@@ -19,6 +19,26 @@ export const authGuard: CanActivateFn = () => {
   return router.createUrlTree(['/']);
 };
 
+export const adminGuard: CanActivateFn = () => {
+  const authService = inject(AuthService);
+  const router = inject(Router);
+  const platformId = inject(PLATFORM_ID);
+
+  if (!isPlatformBrowser(platformId)) {
+    return false;
+  }
+
+  if (!authService.isAuthenticated()) {
+    return router.createUrlTree(['/']);
+  }
+
+  if (authService.currentUser()?.role === 'admin') {
+    return true;
+  }
+
+  return router.createUrlTree(['/dashboard']);
+};
+
 export const guestGuard: CanActivateFn = () => {
   const authService = inject(AuthService);
   const router = inject(Router);

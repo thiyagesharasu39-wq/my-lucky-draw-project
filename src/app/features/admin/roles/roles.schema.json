@@ -1,0 +1,103 @@
+{
+  "table": {
+    "title": "Roles Management",
+    "subtitle": "Configure user roles and access tiers across the Vetrivel Tiles portal.",
+    "addButtonLabel": "Add Role",
+    "searchPlaceholder": "Search roles...",
+    "pageSize": 10,
+    "columns": [
+      {
+        "field": "id",
+        "headerName": "ID",
+        "width": 90
+      },
+      {
+        "field": "name",
+        "headerName": "Role Code",
+        "minWidth": 130,
+        "flex": 1
+      },
+      {
+        "field": "display_name",
+        "headerName": "Display Name",
+        "minWidth": 160,
+        "flex": 1.2
+      },
+      {
+        "field": "description",
+        "headerName": "Description",
+        "minWidth": 220,
+        "flex": 2
+      },
+      {
+        "field": "is_active",
+        "headerName": "Status",
+        "type": "boolean",
+        "width": 125
+      },
+      {
+        "field": "created_at",
+        "headerName": "Created",
+        "type": "date",
+        "width": 135
+      }
+    ],
+    "actions": {
+      "view": true,
+      "edit": true,
+      "delete": true
+    }
+  },
+  "form": {
+    "titles": {
+      "create": "Create New Role",
+      "edit": "Edit Role",
+      "view": "Role Details"
+    },
+    "subtitles": {
+      "create": "Define a role code and permissions summary",
+      "edit": "Update role display information or active status",
+      "view": "Read-only view of role configuration"
+    },
+    "submitLabels": {
+      "create": "Create Role",
+      "edit": "Update Role"
+    },
+    "fields": [
+      {
+        "key": "name",
+        "label": "Role Code",
+        "type": "text",
+        "placeholder": "e.g. manager",
+        "required": true,
+        "maxLength": 50,
+        "pattern": "^[a-z0-9_-]+$",
+        "patternMessage": "Use lowercase letters, numbers, hyphens, or underscores.",
+        "hint": "Lowercase identifier stored in database"
+      },
+      {
+        "key": "display_name",
+        "label": "Display Name",
+        "type": "text",
+        "placeholder": "e.g. Showroom Manager",
+        "required": true,
+        "maxLength": 100
+      },
+      {
+        "key": "description",
+        "label": "Description",
+        "type": "textarea",
+        "placeholder": "Describe responsibilities for this role",
+        "maxLength": 255,
+        "colSpan": 2
+      },
+      {
+        "key": "is_active",
+        "label": "Role is Active",
+        "type": "checkbox",
+        "defaultValue": true,
+        "colSpan": 2
+      }
+    ]
+  }
+}

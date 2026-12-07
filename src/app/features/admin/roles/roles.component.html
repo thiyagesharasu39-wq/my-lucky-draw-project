@@ -1,0 +1,50 @@
+<div class="admin-page">
+  @if (banner(); as alert) {
+    <div
+      class="page-banner"
+      [class.banner-success]="alert.type === 'success'"
+      [class.banner-error]="alert.type === 'error'"
+      role="status"
+    >
+      <span>{{ alert.message }}</span>
+      <button type="button" (click)="banner.set(null)" aria-label="Dismiss">
+        &times;
+      </button>
+    </div>
+  }
+
+  <app-data-table
+    [config]="schema.table"
+    [rowData]="rows()"
+    [loading]="loading()"
+    (create)="onCreate()"
+    (view)="onView($event)"
+    (edit)="onEdit($event)"
+    (delete)="onDeleteRequest($event)"
+  />
+
+  <app-dynamic-form
+    [open]="modalOpen()"
+    [mode]="modalMode()"
+    [config]="schema.form"
+    [initialValue]="selectedRole()"
+    [submitting]="submitting()"
+    [errorMessage]="formError()"
+    (closed)="onFormClosed()"
+    (submitted)="onFormSubmit($event)"
+  />
+
+  <app-confirm-dialog
+    [open]="deleteOpen()"
+    title="Delete Role"
+    [message]="
+      roleToDelete()
+        ? 'Delete role &quot;' + roleToDelete()!.display_name + '&quot;? This action cannot be undone.'
+        : 'Are you sure you want to delete this role?'
+    "
+    [loading]="deleting()"
+    [errorMessage]="deleteError()"
+    (cancelled)="onDeleteCancelled()"
+    (confirmed)="onDeleteConfirmed()"
+  />
+</div>
