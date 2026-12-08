@@ -1,0 +1,312 @@
+<div class="page-container">
+  <!-- Toast Notification -->
+  <div
+    class="toast-banner"
+    *ngIf="notification() as note"
+    [class.toast-success]="note.type === 'success'"
+    [class.toast-error]="note.type === 'error'"
+  >
+    <i
+      class="pi"
+      [class.pi-check-circle]="note.type === 'success'"
+      [class.pi-exclamation-triangle]="note.type === 'error'"
+    ></i>
+    <span>{{ note.text }}</span>
+  </div>
+
+  <!-- Page Header -->
+  <div class="page-header">
+    <div>
+      <nav class="breadcrumb" aria-label="Breadcrumb">
+        <a routerLink="/dashboard">Dashboard</a>
+        <span>/</span>
+        <span>Product Management</span>
+        <span>/</span>
+        <span class="current">Categories</span>
+      </nav>
+      <h1 class="page-title">Product Category Management</h1>
+      <p class="page-subtitle">Create, organize and manage tile product categories.</p>
+    </div>
+    <button type="button" class="btn-primary" (click)="openCreateDrawer()">
+      <i class="pi pi-plus"></i>
+      <span>Add Category</span>
+    </button>
+  </div>
+
+  <!-- Summary Cards -->
+  <div class="summary-grid">
+    <div class="summary-card">
+      <div class="summary-icon navy"><i class="pi pi-tags"></i></div>
+      <div>
+        <div class="summary-label">Total Categories</div>
+        <div class="summary-value">{{ totalCount() }}</div>
+      </div>
+    </div>
+    <div class="summary-card">
+      <div class="summary-icon green"><i class="pi pi-check-circle"></i></div>
+      <div>
+        <div class="summary-label">Active Categories</div>
+        <div class="summary-value">{{ activeCount() }}</div>
+      </div>
+    </div>
+    <div class="summary-card">
+      <div class="summary-icon amber"><i class="pi pi-pause-circle"></i></div>
+      <div>
+        <div class="summary-label">Inactive Categories</div>
+        <div class="summary-value">{{ inactiveCount() }}</div>
+      </div>
+    </div>
+    <div class="summary-card">
+      <div class="summary-icon blue"><i class="pi pi-sitemap"></i></div>
+      <div>
+        <div class="summary-label">Parent Categories</div>
+        <div class="summary-value">{{ parentCount() }}</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Search & Filters -->
+  <div class="filter-bar">
+    <div class="search-box">
+      <i class="pi pi-search"></i>
+      <input
+        type="text"
+        placeholder="Search by category name or code..."
+        [ngModel]="searchTerm()"
+        (ngModelChange)="searchTerm.set($event)"
+      />
+    </div>
+
+    <select
+      class="filter-select"
+      [ngModel]="statusFilter()"
+      (ngModelChange)="statusFilter.set($event)"
+      aria-label="Filter by status"
+    >
+      <option value="">All Statuses</option>
+      <option value="Active">Active</option>
+      <option value="Inactive">Inactive</option>
+    </select>
+
+    <select
+      class="filter-select"
+      [ngModel]="parentFilter()"
+      (ngModelChange)="parentFilter.set($event)"
+      aria-label="Filter by parent category"
+    >
+      <option value="">All Parent Categories</option>
+      <option value="root">Top-Level Only</option>
+      <option *ngFor="let cat of categories()" [value]="cat.id">
+        {{ cat.category_name }}
+      </option>
+    </select>
+
+    <button
+      type="button"
+      class="btn-secondary"
+      (click)="clearFilters()"
+      *ngIf="searchTerm() || statusFilter() || parentFilter()"
+    >
+      <i class="pi pi-filter-slash"></i>
+      <span>Clear Filters</span>
+    </button>
+  </div>
+
+  <!-- Error Banner -->
+  <div class="error-state" *ngIf="errorMessage()">
+    <i class="pi pi-exclamation-circle"></i>
+    <span>{{ errorMessage() }}</span>
+    <button type="button" class="btn-secondary" (click)="loadCategories()">Retry</button>
+  </div>
+
+  <!-- Table Card -->
+  <div class="table-card">
+    <div class="loading-state" *ngIf="loading()">
+      <i class="pi pi-spin pi-spinner"></i>
+      <span>Loading categories...</span>
+    </div>
+
+    <div class="empty-state" *ngIf="!loading() && filteredCategories().length === 0">
+      <i class="pi pi-tags"></i>
+      <h3>No categories found</h3>
+      <p>Try adjusting your filters or create a new category to get started.</p>
+      <button type="button" class="btn-primary" (click)="openCreateDrawer()">
+        <i class="pi pi-plus"></i>
+        <span>Add Category</span>
+      </button>
+    </div>
+
+    <div class="table-responsive" *ngIf="!loading() && filteredCategories().length > 0">
+      <table class="erp-table">
+        <thead>
+          <tr>
+            <th>Category Code</th>
+            <th>Category Name</th>
+            <th>Parent Category</th>
+            <th>Description</th>
+            <th>Status</th>
+            <th>Created Date</th>
+            <th class="actions-col">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let cat of filteredCategories()">
+            <td>
+              <span class="code-badge">{{ cat.category_code }}</span>
+            </td>
+            <td class="fw-600">{{ cat.category_name }}</td>
+            <td>{{ cat.parent_name || '—' }}</td>
+            <td class="desc-cell" [title]="cat.description">
+              {{ cat.description || '—' }}
+            </td>
+            <td>
+              <span
+                class="status-pill"
+                [class.active]="cat.status === 'Active'"
+                [class.inactive]="cat.status === 'Inactive'"
+              >
+                {{ cat.status }}
+              </span>
+            </td>
+            <td>{{ cat.created_at | date: 'dd MMM yyyy' }}</td>
+            <td class="actions-col">
+              <div class="action-buttons">
+                <button
+                  type="button"
+                  class="icon-action"
+                  title="View Details"
+                  (click)="openViewDrawer(cat)"
+                >
+                  <i class="pi pi-eye"></i>
+                </button>
+                <button
+                  type="button"
+                  class="icon-action"
+                  title="Edit Category"
+                  (click)="openEditDrawer(cat)"
+                >
+                  <i class="pi pi-pencil"></i>
+                </button>
+                <button
+                  type="button"
+                  class="icon-action danger"
+                  title="Delete Category"
+                  (click)="confirmDelete(cat)"
+                >
+                  <i class="pi pi-trash"></i>
+                </button>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Right-Side Drawer -->
+<div class="drawer-backdrop" *ngIf="drawerOpen()" (click)="closeDrawer()"></div>
+<aside class="erp-drawer" *ngIf="drawerOpen()">
+  <div class="drawer-header">
+    <h2>
+      {{
+        drawerMode() === 'create'
+          ? 'Add Category'
+          : drawerMode() === 'edit'
+            ? 'Edit Category'
+            : 'Category Details'
+      }}
+    </h2>
+    <button type="button" class="close-btn" (click)="closeDrawer()" aria-label="Close">
+      <i class="pi pi-times"></i>
+    </button>
+  </div>
+
+  <form class="drawer-body" [formGroup]="form" (ngSubmit)="saveCategory()">
+    <div class="drawer-error" *ngIf="drawerError()">
+      <i class="pi pi-exclamation-triangle"></i>
+      <span>{{ drawerError() }}</span>
+    </div>
+
+    <div class="form-field">
+      <label for="category_code">Category Code *</label>
+      <input
+        id="category_code"
+        type="text"
+        formControlName="category_code"
+        placeholder="e.g. CAT001"
+      />
+      <small class="field-error" *ngIf="form.controls.category_code.touched && form.controls.category_code.invalid">
+        Category code is required.
+      </small>
+    </div>
+
+    <div class="form-field">
+      <label for="category_name">Category Name *</label>
+      <input
+        id="category_name"
+        type="text"
+        formControlName="category_name"
+        placeholder="e.g. Floor Tiles"
+      />
+      <small class="field-error" *ngIf="form.controls.category_name.touched && form.controls.category_name.invalid">
+        Category name is required.
+      </small>
+    </div>
+
+    <div class="form-field">
+      <label for="parent_id">Parent Category</label>
+      <select id="parent_id" formControlName="parent_id">
+        <option [ngValue]="null">None (Top-Level Category)</option>
+        <option *ngFor="let parent of parentOptions()" [ngValue]="parent.id">
+          {{ parent.category_name }} ({{ parent.category_code }})
+        </option>
+      </select>
+    </div>
+
+    <div class="form-field">
+      <label for="description">Description</label>
+      <textarea
+        id="description"
+        rows="3"
+        formControlName="description"
+        placeholder="Brief description of this category..."
+      ></textarea>
+    </div>
+
+    <div class="form-field">
+      <label for="status">Status *</label>
+      <select id="status" formControlName="status">
+        <option value="Active">Active</option>
+        <option value="Inactive">Inactive</option>
+      </select>
+    </div>
+
+    <div class="drawer-footer">
+      <button type="button" class="btn-secondary" (click)="closeDrawer()" [disabled]="saving()">
+        {{ drawerMode() === 'view' ? 'Close' : 'Cancel' }}
+      </button>
+      <button
+        *ngIf="drawerMode() !== 'view'"
+        type="submit"
+        class="btn-primary"
+        [disabled]="saving()"
+      >
+        <i class="pi pi-spin pi-spinner" *ngIf="saving()"></i>
+        <span>{{ saving() ? 'Saving...' : 'Save Category' }}</span>
+      </button>
+    </div>
+  </form>
+</aside>
+
+<!-- Delete Confirmation -->
+<app-confirm-dialog
+  [open]="deleteDialogOpen()"
+  title="Delete Category"
+  [message]="'Are you sure you want to delete ' + (categoryToDelete()?.category_name || 'this category') + '?'"
+  confirmLabel="Delete"
+  [loading]="deleting()"
+  [errorMessage]="deleteError()"
+  (cancelled)="cancelDelete()"
+  (confirmed)="executeDelete()"
+></app-confirm-dialog>

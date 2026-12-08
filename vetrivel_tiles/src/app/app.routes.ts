@@ -28,6 +28,22 @@ export const routes: Routes = [
         title: 'Dashboard | Vetrivel Tiles',
       },
       {
+        path: 'product-management/categories',
+        loadComponent: () =>
+          import(
+            './features/product-management/categories/product-categories.component'
+          ).then((m) => m.ProductCategoriesComponent),
+        title: 'Product Category Management | Vetrivel Tiles',
+      },
+      {
+        path: 'product-management/products',
+        loadComponent: () =>
+          import(
+            './features/product-management/products/product-catalogue.component'
+          ).then((m) => m.ProductCatalogueComponent),
+        title: 'Product Catalogue | Vetrivel Tiles',
+      },
+      {
         path: 'admin/roles',
         canActivate: [adminGuard],
         loadComponent: () =>

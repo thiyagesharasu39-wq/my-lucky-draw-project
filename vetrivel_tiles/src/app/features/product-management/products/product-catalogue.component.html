@@ -1,0 +1,358 @@
+<div class="page-container">
+  <!-- Toast Notification -->
+  <div
+    class="toast-banner"
+    *ngIf="notification() as note"
+    [class.toast-success]="note.type === 'success'"
+    [class.toast-error]="note.type === 'error'"
+  >
+    <i
+      class="pi"
+      [class.pi-check-circle]="note.type === 'success'"
+      [class.pi-exclamation-triangle]="note.type === 'error'"
+    ></i>
+    <span>{{ note.text }}</span>
+  </div>
+
+  <!-- Page Header -->
+  <div class="page-header">
+    <div>
+      <nav class="breadcrumb" aria-label="Breadcrumb">
+        <a routerLink="/dashboard">Dashboard</a>
+        <span>/</span>
+        <span>Product Management</span>
+        <span>/</span>
+        <span class="current">Products</span>
+      </nav>
+      <h1 class="page-title">Product Catalogue</h1>
+      <p class="page-subtitle">Manage your complete tile product collection.</p>
+    </div>
+    <button type="button" class="btn-primary" (click)="openCreateDrawer()">
+      <i class="pi pi-plus"></i>
+      <span>Add Product</span>
+    </button>
+  </div>
+
+  <!-- Summary Cards -->
+  <div class="summary-grid">
+    <div class="summary-card">
+      <div class="summary-icon navy"><i class="pi pi-box"></i></div>
+      <div>
+        <div class="summary-label">Total Products</div>
+        <div class="summary-value">{{ totalProducts() }}</div>
+      </div>
+    </div>
+    <div class="summary-card">
+      <div class="summary-icon green"><i class="pi pi-check-circle"></i></div>
+      <div>
+        <div class="summary-label">Active Products</div>
+        <div class="summary-value">{{ activeProducts() }}</div>
+      </div>
+    </div>
+    <div class="summary-card">
+      <div class="summary-icon amber"><i class="pi pi-pause-circle"></i></div>
+      <div>
+        <div class="summary-label">Inactive Products</div>
+        <div class="summary-value">{{ inactiveProducts() }}</div>
+      </div>
+    </div>
+    <div class="summary-card">
+      <div class="summary-icon blue"><i class="pi pi-tags"></i></div>
+      <div>
+        <div class="summary-label">Categories</div>
+        <div class="summary-value">{{ allCategoriesCount() }}</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Search & Filters -->
+  <div class="filter-bar">
+    <div class="search-box">
+      <i class="pi pi-search"></i>
+      <input
+        type="text"
+        placeholder="Search by product name or code..."
+        [ngModel]="searchTerm()"
+        (ngModelChange)="searchTerm.set($event)"
+      />
+    </div>
+
+    <select
+      class="filter-select"
+      [ngModel]="categoryFilter()"
+      (ngModelChange)="categoryFilter.set($event)"
+      aria-label="Filter by category"
+    >
+      <option value="">All Categories</option>
+      <option *ngFor="let cat of activeCategories()" [value]="cat.id">
+        {{ cat.category_name }}
+      </option>
+    </select>
+
+    <select
+      class="filter-select"
+      [ngModel]="brandFilter()"
+      (ngModelChange)="brandFilter.set($event)"
+      aria-label="Filter by brand"
+    >
+      <option value="">All Brands</option>
+      <option *ngFor="let brand of availableBrands()" [value]="brand">
+        {{ brand }}
+      </option>
+    </select>
+
+    <select
+      class="filter-select"
+      [ngModel]="statusFilter()"
+      (ngModelChange)="statusFilter.set($event)"
+      aria-label="Filter by status"
+    >
+      <option value="">All Statuses</option>
+      <option value="Active">Active</option>
+      <option value="Inactive">Inactive</option>
+    </select>
+
+    <button
+      type="button"
+      class="btn-secondary"
+      (click)="clearFilters()"
+      *ngIf="searchTerm() || categoryFilter() || brandFilter() || statusFilter()"
+    >
+      <i class="pi pi-filter-slash"></i>
+      <span>Clear Filters</span>
+    </button>
+  </div>
+
+  <!-- Error Banner -->
+  <div class="error-state" *ngIf="errorMessage()">
+    <i class="pi pi-exclamation-circle"></i>
+    <span>{{ errorMessage() }}</span>
+    <button type="button" class="btn-secondary" (click)="loadProducts()">Retry</button>
+  </div>
+
+  <!-- Table Card -->
+  <div class="table-card">
+    <div class="loading-state" *ngIf="loading()">
+      <i class="pi pi-spin pi-spinner"></i>
+      <span>Loading products...</span>
+    </div>
+
+    <div class="empty-state" *ngIf="!loading() && filteredProducts().length === 0">
+      <i class="pi pi-box"></i>
+      <h3>No products found</h3>
+      <p>Try adjusting your filters or add a new tile product.</p>
+      <button type="button" class="btn-primary" (click)="openCreateDrawer()">
+        <i class="pi pi-plus"></i>
+        <span>Add Product</span>
+      </button>
+    </div>
+
+    <div class="table-responsive" *ngIf="!loading() && filteredProducts().length > 0">
+      <table class="erp-table">
+        <thead>
+          <tr>
+            <th>Product Image</th>
+            <th>Product Code</th>
+            <th>Product Name</th>
+            <th>Category</th>
+            <th>Brand</th>
+            <th>Description</th>
+            <th>Status</th>
+            <th class="actions-col">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let prod of filteredProducts()">
+            <td>
+              <div class="tile-thumb" [ngStyle]="getTileSwatchStyle(prod)" [title]="prod.product_name">
+                <div class="tile-grid-overlay"></div>
+              </div>
+            </td>
+            <td>
+              <span class="code-badge">{{ prod.product_code }}</span>
+            </td>
+            <td class="fw-600">{{ prod.product_name }}</td>
+            <td>
+              <span class="category-chip">{{ prod.category_name || 'Uncategorized' }}</span>
+            </td>
+            <td>{{ prod.brand || 'Vetrivel' }}</td>
+            <td class="desc-cell" [title]="prod.description">
+              {{ prod.description || '—' }}
+            </td>
+            <td>
+              <span
+                class="status-pill"
+                [class.active]="prod.status === 'Active'"
+                [class.inactive]="prod.status === 'Inactive'"
+              >
+                {{ prod.status }}
+              </span>
+            </td>
+            <td class="actions-col">
+              <div class="action-buttons">
+                <button
+                  type="button"
+                  class="icon-action"
+                  title="View Details"
+                  (click)="openViewDrawer(prod)"
+                >
+                  <i class="pi pi-eye"></i>
+                </button>
+                <button
+                  type="button"
+                  class="icon-action"
+                  title="Edit Product"
+                  (click)="openEditDrawer(prod)"
+                >
+                  <i class="pi pi-pencil"></i>
+                </button>
+                <button
+                  type="button"
+                  class="icon-action danger"
+                  title="Delete Product"
+                  (click)="confirmDelete(prod)"
+                >
+                  <i class="pi pi-trash"></i>
+                </button>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Right-Side Drawer -->
+<div class="drawer-backdrop" *ngIf="drawerOpen()" (click)="closeDrawer()"></div>
+<aside class="erp-drawer" *ngIf="drawerOpen()">
+  <div class="drawer-header">
+    <h2>
+      {{
+        drawerMode() === 'create'
+          ? 'Add Product'
+          : drawerMode() === 'edit'
+            ? 'Edit Product'
+            : 'Product Details'
+      }}
+    </h2>
+    <button type="button" class="close-btn" (click)="closeDrawer()" aria-label="Close">
+      <i class="pi pi-times"></i>
+    </button>
+  </div>
+
+  <form class="drawer-body" [formGroup]="form" (ngSubmit)="saveProduct()">
+    <div class="drawer-error" *ngIf="drawerError()">
+      <i class="pi pi-exclamation-triangle"></i>
+      <span>{{ drawerError() }}</span>
+    </div>
+
+    <div class="no-category-alert" *ngIf="activeCategories().length === 0">
+      <i class="pi pi-info-circle"></i>
+      <div>
+        <strong>No active categories available.</strong>
+        <p>
+          Please
+          <a routerLink="/product-management/categories" (click)="closeDrawer()">
+            create an active category
+          </a>
+          first before adding a product.
+        </p>
+      </div>
+    </div>
+
+    <div class="form-field">
+      <label for="product_code">Product Code *</label>
+      <input
+        id="product_code"
+        type="text"
+        formControlName="product_code"
+        placeholder="e.g. VT-1001"
+      />
+      <small class="field-error" *ngIf="form.controls.product_code.touched && form.controls.product_code.invalid">
+        Product code is required.
+      </small>
+    </div>
+
+    <div class="form-field">
+      <label for="product_name">Product Name *</label>
+      <input
+        id="product_name"
+        type="text"
+        formControlName="product_name"
+        placeholder="e.g. White Marble Glossy"
+      />
+      <small class="field-error" *ngIf="form.controls.product_name.touched && form.controls.product_name.invalid">
+        Product name is required.
+      </small>
+    </div>
+
+    <div class="form-field">
+      <label for="category_id">Category *</label>
+      <select id="category_id" formControlName="category_id">
+        <option [ngValue]="null" disabled>Select a category</option>
+        <option *ngFor="let cat of activeCategories()" [ngValue]="cat.id">
+          {{ cat.category_name }}
+        </option>
+      </select>
+      <small class="field-error" *ngIf="form.controls.category_id.touched && form.controls.category_id.invalid">
+        Category is required.
+      </small>
+    </div>
+
+    <div class="form-field">
+      <label for="brand">Brand</label>
+      <input
+        id="brand"
+        type="text"
+        formControlName="brand"
+        placeholder="e.g. Vetrivel"
+      />
+    </div>
+
+    <div class="form-field">
+      <label for="description">Description</label>
+      <textarea
+        id="description"
+        rows="3"
+        formControlName="description"
+        placeholder="Brief description of this tile product..."
+      ></textarea>
+    </div>
+
+    <div class="form-field">
+      <label for="status">Status *</label>
+      <select id="status" formControlName="status">
+        <option value="Active">Active</option>
+        <option value="Inactive">Inactive</option>
+      </select>
+    </div>
+
+    <div class="drawer-footer">
+      <button type="button" class="btn-secondary" (click)="closeDrawer()" [disabled]="saving()">
+        {{ drawerMode() === 'view' ? 'Close' : 'Cancel' }}
+      </button>
+      <button
+        *ngIf="drawerMode() !== 'view'"
+        type="submit"
+        class="btn-primary"
+        [disabled]="saving() || activeCategories().length === 0"
+      >
+        <i class="pi pi-spin pi-spinner" *ngIf="saving()"></i>
+        <span>{{ saving() ? 'Saving...' : 'Save Product' }}</span>
+      </button>
+    </div>
+  </form>
+</aside>
+
+<!-- Delete Confirmation -->
+<app-confirm-dialog
+  [open]="deleteDialogOpen()"
+  title="Delete Product"
+  [message]="'Are you sure you want to delete ' + (productToDelete()?.product_name || 'this product') + '?'"
+  confirmLabel="Delete"
+  [loading]="deleting()"
+  [errorMessage]="deleteError()"
+  (cancelled)="cancelDelete()"
+  (confirmed)="executeDelete()"
+></app-confirm-dialog>
