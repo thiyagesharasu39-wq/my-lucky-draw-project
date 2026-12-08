@@ -57,7 +57,7 @@ app.get('/api/health', async (_req, res) => {
 app.use('/api/auth', authRoutes);
 app.use('/api/roles', rolesRoutes);
 app.use('/api/users', usersRoutes);
-app.use('/api/product-categories', productCategoryRoutes);
+app.use('/api/product_categories', productCategoryRoutes);
 app.use('/api/products', productRoutes);
 
 app.use((_req, res) => {

@@ -34,7 +34,7 @@ interface ApiResponse<T> {
 })
 export class ProductCategoryService {
   private readonly http = inject(HttpClient);
-  private readonly baseUrl = 'http://localhost:5000/api/product-categories';
+  private readonly baseUrl = 'http://localhost:5000/api/product_categories';
 
   getAll(filters?: {
     search?: string;

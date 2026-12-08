@@ -6,6 +6,12 @@
   box-shadow: 0 12px 28px rgba(8, 32, 71, 0.06);
 }
 
+.ag-grid-host {
+  display: block;
+  width: 100%;
+  height: 520px;
+}
+
 .table-toolbar {
   display: flex;
   align-items: center;

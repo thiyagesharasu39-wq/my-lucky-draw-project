@@ -36,8 +36,8 @@ async function listCategories({ search, status, parentId } = {}) {
   }
 
   if (status && ['Active', 'Inactive'].includes(status)) {
-    params.push(status);
-    conditions.push(`c.status = $${params.length}`);
+    params.push(status === 'Active');
+    conditions.push(`c.is_active = $${params.length}`);
   }
 
   if (parentId !== undefined && parentId !== null && parentId !== '') {
@@ -60,7 +60,7 @@ async function listCategories({ search, status, parentId } = {}) {
       c.parent_id,
       p.category_name AS parent_name,
       c.description,
-      c.status,
+      CASE WHEN c.is_active THEN 'Active' ELSE 'Inactive' END AS status,
       c.created_at,
       c.updated_at,
       (SELECT COUNT(*)::int FROM "Admin".products pr WHERE pr.category_id = c.id) AS product_count
@@ -88,7 +88,7 @@ async function listActiveCategories() {
       p.category_name AS parent_name
     FROM "Admin".product_categories c
     LEFT JOIN "Admin".product_categories p ON c.parent_id = p.id
-    WHERE c.status = 'Active'
+    WHERE c.is_active = TRUE
     ORDER BY c.category_name ASC
   `);
   return rows;
@@ -107,7 +107,7 @@ async function getCategoryById(id) {
       c.parent_id,
       p.category_name AS parent_name,
       c.description,
-      c.status,
+      CASE WHEN c.is_active THEN 'Active' ELSE 'Inactive' END AS status,
       c.created_at,
       c.updated_at
     FROM "Admin".product_categories c
@@ -130,7 +130,7 @@ async function createCategory({ category_code, category_name, parent_id, descrip
   const { rows } = await query(
     `
     INSERT INTO "Admin".product_categories (
-      category_code, category_name, parent_id, description, status
+      category_code, category_name, parent_id, description, is_active
     )
     VALUES ($1, $2, $3, $4, $5)
     RETURNING id
@@ -140,7 +140,7 @@ async function createCategory({ category_code, category_name, parent_id, descrip
       category_name.trim(),
       parent_id ? Number(parent_id) : null,
       description ? description.trim() : '',
-      status || 'Active',
+      status !== 'Inactive',
     ]
   );
 
@@ -168,7 +168,7 @@ async function updateCategory(id, { category_code, category_name, parent_id, des
       category_name = $2,
       parent_id = $3,
       description = $4,
-      status = $5,
+      is_active = $5,
       updated_at = NOW()
     WHERE id = $6
     RETURNING id
@@ -178,7 +178,7 @@ async function updateCategory(id, { category_code, category_name, parent_id, des
       category_name.trim(),
       numParentId,
       description !== undefined ? String(description).trim() : '',
-      status || 'Active',
+      status !== 'Inactive',
       numId,
     ]
   );

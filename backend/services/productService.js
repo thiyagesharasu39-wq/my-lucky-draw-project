@@ -46,8 +46,8 @@ async function listProducts({ search, categoryId, brand, status } = {}) {
   }
 
   if (status && ['Active', 'Inactive'].includes(status)) {
-    params.push(status);
-    conditions.push(`p.status = $${params.length}`);
+    params.push(status === 'Active');
+    conditions.push(`p.is_active = $${params.length}`);
   }
 
   const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
@@ -62,8 +62,8 @@ async function listProducts({ search, categoryId, brand, status } = {}) {
       c.category_name,
       p.brand,
       p.description,
-      p.image_url,
-      p.status,
+      '' AS image_url,
+      CASE WHEN p.is_active THEN 'Active' ELSE 'Inactive' END AS status,
       p.created_at,
       p.updated_at
     FROM "Admin".products p
@@ -91,8 +91,8 @@ async function getProductById(id) {
       c.category_name,
       p.brand,
       p.description,
-      p.image_url,
-      p.status,
+      '' AS image_url,
+      CASE WHEN p.is_active THEN 'Active' ELSE 'Inactive' END AS status,
       p.created_at,
       p.updated_at
     FROM "Admin".products p
@@ -125,9 +125,9 @@ async function createProduct({
   const { rows } = await query(
     `
     INSERT INTO "Admin".products (
-      product_code, product_name, category_id, brand, description, image_url, status
+      product_code, product_name, category_id, brand, description, is_active
     )
-    VALUES ($1, $2, $3, $4, $5, $6, $7)
+    VALUES ($1, $2, $3, $4, $5, $6)
     RETURNING id
     `,
     [
@@ -136,8 +136,7 @@ async function createProduct({
       Number(category_id),
       brand ? brand.trim() : 'Vetrivel',
       description ? description.trim() : '',
-      image_url ? image_url.trim() : '',
-      status || 'Active',
+      status !== 'Inactive',
     ]
   );
 
@@ -161,10 +160,9 @@ async function updateProduct(
       category_id = $3,
       brand = $4,
       description = $5,
-      image_url = COALESCE($6, image_url),
-      status = $7,
+      is_active = $6,
       updated_at = NOW()
-    WHERE id = $8
+    WHERE id = $7
     RETURNING id
     `,
     [
@@ -173,8 +171,7 @@ async function updateProduct(
       Number(category_id),
       brand ? brand.trim() : 'Vetrivel',
       description !== undefined ? String(description).trim() : '',
-      image_url !== undefined ? String(image_url).trim() : null,
-      status || 'Active',
+      status !== 'Inactive',
       numId,
     ]
   );
