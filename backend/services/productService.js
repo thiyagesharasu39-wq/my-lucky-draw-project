@@ -61,6 +61,7 @@ async function listProducts({ search, categoryId, brand, status } = {}) {
       p.category_id,
       c.category_name,
       p.brand,
+      p.tiles_type,
       p.description,
       '' AS image_url,
       CASE WHEN p.is_active THEN 'Active' ELSE 'Inactive' END AS status,
@@ -90,6 +91,7 @@ async function getProductById(id) {
       p.category_id,
       c.category_name,
       p.brand,
+      p.tiles_type,
       p.description,
       '' AS image_url,
       CASE WHEN p.is_active THEN 'Active' ELSE 'Inactive' END AS status,
@@ -113,6 +115,7 @@ async function createProduct({
   product_name,
   category_id,
   brand,
+  tiles_type,
   description,
   image_url,
   status,
@@ -125,9 +128,9 @@ async function createProduct({
   const { rows } = await query(
     `
     INSERT INTO "Admin".products (
-      product_code, product_name, category_id, brand, description, is_active
+      product_code, product_name, category_id, brand, tiles_type, description, is_active
     )
-    VALUES ($1, $2, $3, $4, $5, $6)
+    VALUES ($1, $2, $3, $4, $5, $6, $7)
     RETURNING id
     `,
     [
@@ -135,6 +138,7 @@ async function createProduct({
       product_name.trim(),
       Number(category_id),
       brand ? brand.trim() : 'Vetrivel',
+      tiles_type ? tiles_type.trim() : '',
       description ? description.trim() : '',
       status !== 'Inactive',
     ]
@@ -148,7 +152,7 @@ async function createProduct({
  */
 async function updateProduct(
   id,
-  { product_code, product_name, category_id, brand, description, image_url, status }
+  { product_code, product_name, category_id, brand, tiles_type, description, image_url, status }
 ) {
   const numId = Number(id);
   const { rows } = await query(
@@ -159,10 +163,11 @@ async function updateProduct(
       product_name = $2,
       category_id = $3,
       brand = $4,
-      description = $5,
-      is_active = $6,
+      tiles_type = $5,
+      description = $6,
+      is_active = $7,
       updated_at = NOW()
-    WHERE id = $7
+    WHERE id = $8
     RETURNING id
     `,
     [
@@ -170,6 +175,7 @@ async function updateProduct(
       product_name.trim(),
       Number(category_id),
       brand ? brand.trim() : 'Vetrivel',
+      tiles_type !== undefined ? String(tiles_type).trim() : '',
       description !== undefined ? String(description).trim() : '',
       status !== 'Inactive',
       numId,

@@ -20,11 +20,14 @@ const CREATE_PRODUCT_TABLES_SQL = `
     product_name VARCHAR(150) NOT NULL,
     category_id BIGINT NOT NULL REFERENCES "Admin".product_categories(id) ON DELETE RESTRICT,
     brand VARCHAR(100) DEFAULT '',
+    tiles_type VARCHAR(50) DEFAULT '',
     description VARCHAR(500) DEFAULT '',
     is_active BOOLEAN NOT NULL DEFAULT TRUE,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
   );
+
+  ALTER TABLE "Admin".products ADD COLUMN IF NOT EXISTS tiles_type VARCHAR(50) DEFAULT '';
 `;
 
 async function initProductTables() {

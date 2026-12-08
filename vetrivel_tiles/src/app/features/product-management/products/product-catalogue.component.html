@@ -156,6 +156,7 @@
             <th>Product Name</th>
             <th>Category</th>
             <th>Brand</th>
+            <th>Tiles Type</th>
             <th>Description</th>
             <th>Status</th>
             <th class="actions-col">Actions</th>
@@ -176,6 +177,7 @@
               <span class="category-chip">{{ prod.category_name || 'Uncategorized' }}</span>
             </td>
             <td>{{ prod.brand || 'Vetrivel' }}</td>
+            <td>{{ prod.tiles_type || '—' }}</td>
             <td class="desc-cell" [title]="prod.description">
               {{ prod.description || '—' }}
             </td>
@@ -308,6 +310,16 @@
         formControlName="brand"
         placeholder="e.g. Vetrivel"
       />
+    </div>
+
+    <div class="form-field">
+      <label for="tiles_type">Tiles Type</label>
+      <select id="tiles_type" formControlName="tiles_type">
+        <option value="">Select Tiles Type</option>
+        <option *ngFor="let type of tilesTypes" [value]="type">
+          {{ type }}
+        </option>
+      </select>
     </div>
 
     <div class="form-field">

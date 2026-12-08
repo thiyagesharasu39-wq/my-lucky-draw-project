@@ -36,7 +36,7 @@ async function getOne(req, res) {
 
 async function create(req, res) {
   try {
-    const { product_code, product_name, category_id, brand, description, image_url, status } =
+    const { product_code, product_name, category_id, brand, tiles_type, description, image_url, status } =
       req.body || {};
 
     if (!product_name || !String(product_name).trim()) {
@@ -51,6 +51,7 @@ async function create(req, res) {
       product_name,
       category_id,
       brand,
+      tiles_type,
       description,
       image_url,
       status,
@@ -70,7 +71,7 @@ async function create(req, res) {
 
 async function update(req, res) {
   try {
-    const { product_code, product_name, category_id, brand, description, image_url, status } =
+    const { product_code, product_name, category_id, brand, tiles_type, description, image_url, status } =
       req.body || {};
 
     if (!product_name || !String(product_name).trim()) {
@@ -85,6 +86,7 @@ async function update(req, res) {
       product_name,
       category_id,
       brand,
+      tiles_type,
       description,
       image_url,
       status,

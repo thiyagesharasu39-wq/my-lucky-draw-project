@@ -1,20 +1,14 @@
 import { CommonModule } from '@angular/common';
-import { Component, inject, signal } from '@angular/core';
-import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { Component, computed, inject } from '@angular/core';
+import { Router, RouterOutlet } from '@angular/router';
+import { MegaMenuItem } from 'primeng/api';
+import { MegaMenuModule } from 'primeng/megamenu';
 import { AuthService } from '../../core/services/auth.service';
-
-interface NavItem {
-  label: string;
-  icon: string;
-  route?: string;
-  placeholder?: boolean;
-  children?: { label: string; route: string; icon: string }[];
-}
 
 @Component({
   selector: 'app-main-layout',
   standalone: true,
-  imports: [CommonModule, RouterOutlet, RouterLink, RouterLinkActive],
+  imports: [CommonModule, RouterOutlet, MegaMenuModule],
   templateUrl: './main-layout.component.html',
   styleUrl: './main-layout.component.scss',
 })
@@ -23,59 +17,83 @@ export class MainLayoutComponent {
   private readonly router = inject(Router);
 
   readonly currentUser = this.authService.currentUser;
-  readonly sidebarCollapsed = signal(false);
-  readonly mobileMenuOpen = signal(false);
-  readonly productMenuOpen = signal(true);
-  readonly adminMenuOpen = signal(false);
 
-  readonly navItems: NavItem[] = [
-    { label: 'Dashboard', icon: 'pi pi-home', route: '/dashboard' },
-    {
-      label: 'Product Management',
-      icon: 'pi pi-box',
-      children: [
-        {
-          label: 'Product Catalogue',
-          route: '/product-management/products',
-          icon: 'pi pi-th-large',
-        },
-        {
-          label: 'Product Categories',
-          route: '/product-management/categories',
-          icon: 'pi pi-tags',
-        },
-      ],
-    },
-    { label: 'Inventory', icon: 'pi pi-warehouse', placeholder: true },
-    { label: 'Purchase', icon: 'pi pi-shopping-cart', placeholder: true },
-    { label: 'Sales', icon: 'pi pi-chart-line', placeholder: true },
-    { label: 'Reports', icon: 'pi pi-file-pdf', placeholder: true },
-    { label: 'Settings', icon: 'pi pi-cog', placeholder: true },
-  ];
+  readonly menuItems = computed<MegaMenuItem[]>(() => {
+    const isAdmin = this.currentUser()?.role === 'admin';
 
-  toggleSidebar(): void {
-    this.sidebarCollapsed.update((v) => !v);
-  }
+    const items: MegaMenuItem[] = [
+      {
+        label: 'Dashboard',
+        icon: 'pi pi-home',
+        command: () => void this.router.navigate(['/dashboard']),
+      },
+      {
+        label: 'Product Management',
+        icon: 'pi pi-box',
+        items: [
+          [
+            {
+              label: 'Catalogue & Categories',
+              items: [
+                {
+                  label: 'Product Catalogue',
+                  icon: 'pi pi-th-large',
+                  command: () =>
+                    void this.router.navigate(['/product-management/products']),
+                },
+                {
+                  label: 'Product Categories',
+                  icon: 'pi pi-tags',
+                  command: () =>
+                    void this.router.navigate(['/product-management/categories']),
+                },
+              ],
+            },
+          ],
+        ],
+      },
+    ];
 
-  toggleMobileMenu(): void {
-    this.mobileMenuOpen.update((v) => !v);
-  }
+    if (isAdmin) {
+      items.push({
+        label: 'Admin',
+        icon: 'pi pi-shield',
+        items: [
+          [
+            {
+              label: 'Access & Identity',
+              items: [
+                {
+                  label: 'Roles',
+                  icon: 'pi pi-id-card',
+                  command: () => void this.router.navigate(['/admin/roles']),
+                },
+                {
+                  label: 'Users',
+                  icon: 'pi pi-users',
+                  command: () => void this.router.navigate(['/admin/users']),
+                },
+              ],
+            },
+          ],
+          [
+            {
+              label: 'System Control',
+              items: [
+                {
+                  label: 'Dashboard Overview',
+                  icon: 'pi pi-compass',
+                  command: () => void this.router.navigate(['/dashboard']),
+                },
+              ],
+            },
+          ],
+        ],
+      });
+    }
 
-  closeMobileMenu(): void {
-    this.mobileMenuOpen.set(false);
-  }
-
-  toggleProductMenu(): void {
-    this.productMenuOpen.update((v) => !v);
-  }
-
-  toggleAdminMenu(): void {
-    this.adminMenuOpen.update((v) => !v);
-  }
-
-  isProductRouteActive(): boolean {
-    return this.router.url.startsWith('/product-management');
-  }
+    return items;
+  });
 
   onLogout(): void {
     this.authService.logout(true);

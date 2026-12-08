@@ -9,6 +9,7 @@ export interface Product {
   category_id: number;
   category_name?: string;
   brand: string;
+  tiles_type?: string;
   description: string;
   image_url?: string;
   status: 'Active' | 'Inactive';
@@ -21,6 +22,7 @@ export interface ProductPayload {
   product_name: string;
   category_id: number;
   brand?: string;
+  tiles_type?: string;
   description?: string;
   status: 'Active' | 'Inactive';
 }

@@ -1,171 +1,38 @@
-<div class="erp-shell" [class.sidebar-collapsed]="sidebarCollapsed()">
-  <!-- Mobile Backdrop -->
-  <div
-    class="mobile-backdrop"
-    *ngIf="mobileMenuOpen()"
-    (click)="closeMobileMenu()"
-  ></div>
-
-  <!-- Left Sidebar -->
-  <aside class="erp-sidebar" [class.mobile-open]="mobileMenuOpen()">
-    <div class="sidebar-brand">
+<div class="erp-shell">
+  <header class="erp-topbar">
+    <div class="topbar-brand">
       <div class="brand-logo">
         <i class="pi pi-th-large"></i>
       </div>
-      <div class="brand-text" *ngIf="!sidebarCollapsed()">
+      <div class="brand-text">
         <span class="brand-name">Vetrivel Tiles</span>
         <span class="brand-sub">Enterprise ERP</span>
       </div>
     </div>
 
-    <nav class="sidebar-nav" aria-label="Main Navigation">
-      <ng-container *ngFor="let item of navItems">
-        <!-- Simple Route Link -->
-        <a
-          *ngIf="item.route && !item.children"
-          [routerLink]="item.route"
-          routerLinkActive="active"
-          (click)="closeMobileMenu()"
-          class="nav-link"
-          [title]="item.label"
-        >
-          <i [class]="item.icon"></i>
-          <span class="nav-label" *ngIf="!sidebarCollapsed()">{{ item.label }}</span>
-        </a>
+    <div class="topbar-menu">
+      <p-megamenu [model]="menuItems()" />
+    </div>
 
-        <!-- Expandable Group (Product Management) -->
-        <div *ngIf="item.children" class="nav-group">
-          <button
-            type="button"
-            class="nav-link nav-group-toggle"
-            [class.active-parent]="isProductRouteActive()"
-            (click)="toggleProductMenu()"
-            [title]="item.label"
-          >
-            <i [class]="item.icon"></i>
-            <span class="nav-label" *ngIf="!sidebarCollapsed()">{{ item.label }}</span>
-            <i
-              *ngIf="!sidebarCollapsed()"
-              class="pi chevron"
-              [class.pi-chevron-down]="productMenuOpen()"
-              [class.pi-chevron-right]="!productMenuOpen()"
-            ></i>
-          </button>
-
-          <div class="nav-submenu" *ngIf="productMenuOpen() && !sidebarCollapsed()">
-            <a
-              *ngFor="let child of item.children"
-              [routerLink]="child.route"
-              routerLinkActive="active"
-              (click)="closeMobileMenu()"
-              class="nav-sublink"
-            >
-              <i [class]="child.icon"></i>
-              <span>{{ child.label }}</span>
-            </a>
-          </div>
+    <div class="topbar-right">
+      <div class="user-chip" *ngIf="currentUser() as user">
+        <div class="user-avatar">
+          {{ (user.name || user.email || 'U').charAt(0).toUpperCase() }}
         </div>
-
-        <!-- Placeholder Module -->
-        <div
-          *ngIf="item.placeholder"
-          class="nav-link nav-placeholder"
-          [title]="item.label + ' (Coming Soon)'"
-        >
-          <i [class]="item.icon"></i>
-          <span class="nav-label" *ngIf="!sidebarCollapsed()">{{ item.label }}</span>
-          <span class="soon-badge" *ngIf="!sidebarCollapsed()">Soon</span>
-        </div>
-      </ng-container>
-
-      <!-- Admin Section -->
-      <div class="nav-divider" *ngIf="currentUser()?.role === 'admin'"></div>
-      <div class="nav-group" *ngIf="currentUser()?.role === 'admin'">
-        <button
-          type="button"
-          class="nav-link nav-group-toggle"
-          (click)="toggleAdminMenu()"
-          title="Administration"
-        >
-          <i class="pi pi-shield"></i>
-          <span class="nav-label" *ngIf="!sidebarCollapsed()">Administration</span>
-          <i
-            *ngIf="!sidebarCollapsed()"
-            class="pi chevron"
-            [class.pi-chevron-down]="adminMenuOpen()"
-            [class.pi-chevron-right]="!adminMenuOpen()"
-          ></i>
-        </button>
-
-        <div class="nav-submenu" *ngIf="adminMenuOpen() && !sidebarCollapsed()">
-          <a
-            routerLink="/admin/roles"
-            routerLinkActive="active"
-            (click)="closeMobileMenu()"
-            class="nav-sublink"
-          >
-            <i class="pi pi-id-card"></i>
-            <span>Roles</span>
-          </a>
-          <a
-            routerLink="/admin/users"
-            routerLinkActive="active"
-            (click)="closeMobileMenu()"
-            class="nav-sublink"
-          >
-            <i class="pi pi-users"></i>
-            <span>Users</span>
-          </a>
+        <div class="user-meta">
+          <span class="user-name">{{ user.name || user.email }}</span>
+          <span class="user-role">{{ user.role | titlecase }}</span>
         </div>
       </div>
-    </nav>
-  </aside>
 
-  <!-- Main Area -->
-  <div class="erp-main">
-    <!-- Top Navigation Bar -->
-    <header class="erp-topbar">
-      <div class="topbar-left">
-        <button
-          type="button"
-          class="icon-btn mobile-only"
-          (click)="toggleMobileMenu()"
-          aria-label="Toggle Menu"
-        >
-          <i class="pi pi-bars"></i>
-        </button>
-        <button
-          type="button"
-          class="icon-btn desktop-only"
-          (click)="toggleSidebar()"
-          aria-label="Collapse Sidebar"
-        >
-          <i class="pi pi-bars"></i>
-        </button>
-        <span class="topbar-title">Vetrivel Tiles Business Management System</span>
-      </div>
+      <button type="button" class="logout-btn" (click)="onLogout()">
+        <i class="pi pi-sign-out"></i>
+        <span>Logout</span>
+      </button>
+    </div>
+  </header>
 
-      <div class="topbar-right">
-        <div class="user-chip" *ngIf="currentUser() as user">
-          <div class="user-avatar">
-            {{ (user.name || user.email || 'U').charAt(0).toUpperCase() }}
-          </div>
-          <div class="user-meta">
-            <span class="user-name">{{ user.name || user.email }}</span>
-            <span class="user-role">{{ user.role | titlecase }}</span>
-          </div>
-        </div>
-
-        <button type="button" class="logout-btn" (click)="onLogout()">
-          <i class="pi pi-sign-out"></i>
-          <span>Logout</span>
-        </button>
-      </div>
-    </header>
-
-    <!-- Main Content -->
-    <main class="erp-content">
-      <router-outlet></router-outlet>
-    </main>
-  </div>
+  <main class="erp-content">
+    <router-outlet></router-outlet>
+  </main>
 </div>

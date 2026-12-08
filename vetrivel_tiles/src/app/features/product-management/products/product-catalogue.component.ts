@@ -96,11 +96,14 @@ export class ProductCatalogueComponent implements OnInit {
     });
   });
 
+  readonly tilesTypes = ['VITRIFIED TILES', 'SEMI VITRIFIED', 'CERAMIC TILES'] as const;
+
   readonly form = this.fb.nonNullable.group({
     product_code: ['', [Validators.required]],
     product_name: ['', [Validators.required, Validators.maxLength(200)]],
     category_id: [null as number | null, [Validators.required]],
     brand: ['Vetrivel'],
+    tiles_type: [''],
     description: [''],
     status: ['Active' as 'Active' | 'Inactive', [Validators.required]],
   });
@@ -182,6 +185,7 @@ export class ProductCatalogueComponent implements OnInit {
       product_name: '',
       category_id: this.activeCategories()[0]?.id ?? null,
       brand: 'Vetrivel',
+      tiles_type: '',
       description: '',
       status: 'Active',
     });
@@ -209,6 +213,7 @@ export class ProductCatalogueComponent implements OnInit {
       product_name: prod.product_name,
       category_id: prod.category_id,
       brand: prod.brand || 'Vetrivel',
+      tiles_type: prod.tiles_type || '',
       description: prod.description || '',
       status: prod.status,
     });
@@ -225,6 +230,7 @@ export class ProductCatalogueComponent implements OnInit {
       product_name: prod.product_name,
       category_id: prod.category_id,
       brand: prod.brand || 'Vetrivel',
+      tiles_type: prod.tiles_type || '',
       description: prod.description || '',
       status: prod.status,
     });
@@ -258,6 +264,7 @@ export class ProductCatalogueComponent implements OnInit {
       product_name: raw.product_name.trim(),
       category_id: Number(raw.category_id),
       brand: raw.brand?.trim() || 'Vetrivel',
+      tiles_type: raw.tiles_type?.trim() || '',
       description: raw.description?.trim() || '',
       status: raw.status,
     };
