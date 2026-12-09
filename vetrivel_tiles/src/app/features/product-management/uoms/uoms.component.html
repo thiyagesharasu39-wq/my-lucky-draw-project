@@ -1,0 +1,291 @@
+<div class="page-container">
+  @if (notification(); as note) {
+    <div
+      class="toast-banner"
+      [class.toast-success]="note.type === 'success'"
+      [class.toast-error]="note.type === 'error'"
+      role="status"
+    >
+      <i
+        class="pi"
+        [class.pi-check-circle]="note.type === 'success'"
+        [class.pi-exclamation-triangle]="note.type === 'error'"
+      ></i>
+      <span>{{ note.text }}</span>
+    </div>
+  }
+
+  <header class="page-header">
+    <div>
+      <nav class="breadcrumb" aria-label="Breadcrumb">
+        <a routerLink="/dashboard">Dashboard</a>
+        <span>/</span>
+        <span>Product Management</span>
+        <span>/</span>
+        <span class="current">Units of Measurement</span>
+      </nav>
+      <h1 class="page-title">Units of Measurement (UOM)</h1>
+      <p class="page-subtitle">Manage selling and inventory measurement units (e.g., SqFt, Box, Piece)</p>
+    </div>
+
+    <button type="button" class="btn-primary" (click)="openCreateDrawer()">
+      <i class="pi pi-plus" aria-hidden="true"></i>
+      <span>Add UOM</span>
+    </button>
+  </header>
+
+  <section class="summary-grid" aria-label="UOM summary">
+    <div class="summary-card">
+      <div class="summary-icon navy"><i class="pi pi-calculator"></i></div>
+      <div>
+        <div class="summary-label">Total UOMs</div>
+        <div class="summary-value">{{ totalCount() }}</div>
+      </div>
+    </div>
+    <div class="summary-card">
+      <div class="summary-icon green"><i class="pi pi-check-circle"></i></div>
+      <div>
+        <div class="summary-label">Active UOMs</div>
+        <div class="summary-value">{{ activeCount() }}</div>
+      </div>
+    </div>
+    <div class="summary-card">
+      <div class="summary-icon amber"><i class="pi pi-pause-circle"></i></div>
+      <div>
+        <div class="summary-label">Inactive UOMs</div>
+        <div class="summary-value">{{ inactiveCount() }}</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="filter-bar" aria-label="Search and filter UOMs">
+    <div class="search-box">
+      <i class="pi pi-search" aria-hidden="true"></i>
+      <input
+        type="text"
+        placeholder="Search by unit name, code, or symbol..."
+        [ngModel]="searchTerm()"
+        (ngModelChange)="onSearchChange($event)"
+      />
+    </div>
+
+    <select
+      aria-label="Filter by status"
+      [ngModel]="statusFilter()"
+      (ngModelChange)="onStatusChange($event)"
+    >
+      <option value="">All Status</option>
+      <option value="active">Active</option>
+      <option value="inactive">Inactive</option>
+    </select>
+
+    @if (searchTerm() || statusFilter()) {
+      <button type="button" class="btn-clear" (click)="clearFilters()">
+        <i class="pi pi-filter-slash" aria-hidden="true"></i>
+        <span>Clear</span>
+      </button>
+    }
+  </section>
+
+  <section class="table-card">
+    @if (loading()) {
+      <div class="state-box" role="status">
+        <i class="pi pi-spin pi-spinner"></i>
+        <span>Loading units of measurement...</span>
+      </div>
+    } @else if (errorMessage()) {
+      <div class="state-box state-error" role="alert">
+        <i class="pi pi-exclamation-circle"></i>
+        <span>{{ errorMessage() }}</span>
+        <button type="button" class="btn-secondary" (click)="loadUoms()">Retry</button>
+      </div>
+    } @else if (filteredUoms().length === 0) {
+      <div class="state-box">
+        <i class="pi pi-calculator"></i>
+        <span>No units of measurement found. Click "Add UOM" to create one.</span>
+      </div>
+    } @else {
+      <div class="table-scroll">
+        <table class="erp-table">
+          <thead>
+            <tr>
+              <th>Unit Code</th>
+              <th>Unit Name</th>
+              <th>Symbol</th>
+              <th>Description</th>
+              <th>Status</th>
+              <th class="actions-col">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of paginatedUoms(); track item.id) {
+              <tr>
+                <td><span class="code-badge">{{ item.unit_code }}</span></td>
+                <td><strong>{{ item.unit_name }}</strong></td>
+                <td><span class="symbol-pill">{{ item.unit_symbol }}</span></td>
+                <td class="desc-cell">{{ item.description || '—' }}</td>
+                <td>
+                  <span
+                    class="vt-status-badge"
+                    [class.vt-status-active]="item.is_active"
+                    [class.vt-status-inactive]="!item.is_active"
+                  >
+                    {{ item.is_active ? 'Active' : 'Inactive' }}
+                  </span>
+                </td>
+                <td class="actions-col">
+                  <div class="vt-grid-actions">
+                    <button
+                      type="button"
+                      class="vt-action-btn vt-action-view"
+                      (click)="openViewDrawer(item)"
+                    >
+                      <i class="pi pi-eye" aria-hidden="true"></i>
+                      <span>View</span>
+                    </button>
+                    <button
+                      type="button"
+                      class="vt-action-btn vt-action-edit"
+                      (click)="openEditDrawer(item)"
+                    >
+                      <i class="pi pi-pencil" aria-hidden="true"></i>
+                      <span>Edit</span>
+                    </button>
+                    <button
+                      type="button"
+                      class="vt-action-btn vt-action-delete"
+                      (click)="confirmDelete(item)"
+                    >
+                      <i class="pi pi-trash" aria-hidden="true"></i>
+                      <span>Delete</span>
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <div class="pagination-bar">
+        <span class="page-info">
+          Showing {{ paginatedUoms().length }} of {{ filteredUoms().length }} units
+          (Page {{ currentPage() }} of {{ totalPages() }})
+        </span>
+        <div class="page-controls">
+          <select
+            aria-label="Rows per page"
+            [ngModel]="pageSize()"
+            (ngModelChange)="onPageSizeChange($event)"
+          >
+            <option [ngValue]="10">10 / page</option>
+            <option [ngValue]="25">25 / page</option>
+          </select>
+          <button
+            type="button"
+            class="btn-page"
+            [disabled]="currentPage() <= 1"
+            (click)="goToPage(currentPage() - 1)"
+          >
+            Prev
+          </button>
+          <button
+            type="button"
+            class="btn-page"
+            [disabled]="currentPage() >= totalPages()"
+            (click)="goToPage(currentPage() + 1)"
+          >
+            Next
+          </button>
+        </div>
+      </div>
+    }
+  </section>
+
+  @if (drawerOpen()) {
+    <div class="drawer-backdrop" (click)="closeDrawer()">
+      <aside class="drawer-panel" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+        <header class="drawer-header">
+          <div>
+            <h2>
+              @if (drawerMode() === 'create') {
+                Add Unit of Measurement
+              } @else if (drawerMode() === 'edit') {
+                Edit Unit of Measurement
+              } @else {
+                Unit of Measurement Details
+              }
+            </h2>
+            <p>Configure unit code, label, symbol, and active status.</p>
+          </div>
+          <button type="button" class="close-btn" (click)="closeDrawer()">&times;</button>
+        </header>
+
+        <form class="drawer-body" [formGroup]="form" (ngSubmit)="onSave()" novalidate>
+          @if (drawerError()) {
+            <div class="drawer-alert" role="alert">{{ drawerError() }}</div>
+          }
+
+          <div class="form-field">
+            <label for="unit_code">Unit Code *</label>
+            <input id="unit_code" type="text" formControlName="unit_code" placeholder="e.g. UOM-001" />
+            @if (form.controls.unit_code.invalid && form.controls.unit_code.touched) {
+              <small class="field-error">Unit code is required (letters, numbers, hyphens, underscores).</small>
+            }
+          </div>
+
+          <div class="form-field">
+            <label for="unit_name">Unit Name *</label>
+            <input id="unit_name" type="text" formControlName="unit_name" placeholder="e.g. Square Feet" />
+            @if (form.controls.unit_name.invalid && form.controls.unit_name.touched) {
+              <small class="field-error">Unit name is required.</small>
+            }
+          </div>
+
+          <div class="form-field">
+            <label for="unit_symbol">Symbol *</label>
+            <input id="unit_symbol" type="text" formControlName="unit_symbol" placeholder="e.g. sqft" />
+            @if (form.controls.unit_symbol.invalid && form.controls.unit_symbol.touched) {
+              <small class="field-error">Unit symbol is required.</small>
+            }
+          </div>
+
+          <div class="form-field">
+            <label for="description">Description</label>
+            <textarea id="description" rows="3" formControlName="description" placeholder="Usage notes for billing and stock..."></textarea>
+          </div>
+
+          <label class="toggle-field" for="is_active">
+            <input id="is_active" type="checkbox" formControlName="is_active" />
+            <span>Active</span>
+          </label>
+
+          <footer class="drawer-footer">
+            <button type="button" class="btn-secondary" (click)="closeDrawer()">
+              {{ drawerMode() === 'view' ? 'Close' : 'Cancel' }}
+            </button>
+            @if (drawerMode() !== 'view') {
+              <button type="submit" class="btn-primary" [disabled]="form.invalid || saving()">
+                {{ saving() ? 'Saving...' : 'Save UOM' }}
+              </button>
+            }
+          </footer>
+        </form>
+      </aside>
+    </div>
+  }
+
+  <app-confirm-dialog
+    [open]="deleteDialogOpen()"
+    title="Delete Unit of Measurement"
+    [message]="
+      uomToDelete()
+        ? 'Delete UOM &quot;' + uomToDelete()!.unit_name + '&quot;? This action cannot be undone.'
+        : 'Are you sure you want to delete this UOM?'
+    "
+    [loading]="deleting()"
+    [errorMessage]="deleteError()"
+    (cancelled)="cancelDelete()"
+    (confirmed)="executeDelete()"
+  />
+</div>

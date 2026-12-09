@@ -77,6 +77,12 @@ export class MainLayoutComponent {
                   command: () =>
                     void this.router.navigate(['/product-management/brands']),
                 },
+                {
+                  label: 'Units of Measurement',
+                  icon: 'pi pi-calculator',
+                  command: () =>
+                    void this.router.navigate(['/product-management/uoms']),
+                },
               ],
             },
           ],

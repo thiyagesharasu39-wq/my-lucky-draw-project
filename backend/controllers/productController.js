@@ -34,10 +34,36 @@ async function getOne(req, res) {
   }
 }
 
+function validatePricing(purchasePrice, sellingPrice) {
+  const p = Number(purchasePrice ?? 0);
+  const s = Number(sellingPrice ?? 0);
+  if (!Number.isFinite(p) || p < 0) {
+    return 'Purchase price must be 0 or greater.';
+  }
+  if (!Number.isFinite(s) || s < 0) {
+    return 'Selling price must be 0 or greater.';
+  }
+  return null;
+}
+
 async function create(req, res) {
   try {
-    const { product_code, product_name, category_id, brand, tiles_type, description, image_url, status } =
-      req.body || {};
+    const {
+      product_code,
+      product_name,
+      category_id,
+      brand_id,
+      brand,
+      uom_id,
+      tiles_type,
+      description,
+      purchase_price,
+      selling_price,
+      status,
+      attribute_values,
+      size_ids,
+      texture_ids,
+    } = req.body || {};
 
     if (!product_name || !String(product_name).trim()) {
       return res.status(400).json({ success: false, message: 'Product name is required.' });
@@ -45,16 +71,26 @@ async function create(req, res) {
     if (!category_id) {
       return res.status(400).json({ success: false, message: 'Category is required.' });
     }
+    const priceErr = validatePricing(purchase_price, selling_price);
+    if (priceErr) {
+      return res.status(400).json({ success: false, message: priceErr });
+    }
 
     const created = await productService.createProduct({
       product_code,
       product_name,
       category_id,
+      brand_id,
       brand,
+      uom_id,
       tiles_type,
       description,
-      image_url,
+      purchase_price,
+      selling_price,
       status,
+      attribute_values,
+      size_ids,
+      texture_ids,
     });
     return res.status(201).json({ success: true, data: created });
   } catch (err) {
@@ -62,7 +98,10 @@ async function create(req, res) {
       return res.status(409).json({ success: false, message: 'Product code already exists.' });
     }
     if (err.code === '23503') {
-      return res.status(400).json({ success: false, message: 'Selected category does not exist.' });
+      return res.status(400).json({
+        success: false,
+        message: 'One or more selected master references (category, brand, UOM, size, attribute, or texture) are invalid.',
+      });
     }
     console.error('Error creating product:', err);
     return res.status(500).json({ success: false, message: 'Failed to create product.' });
@@ -71,8 +110,22 @@ async function create(req, res) {
 
 async function update(req, res) {
   try {
-    const { product_code, product_name, category_id, brand, tiles_type, description, image_url, status } =
-      req.body || {};
+    const {
+      product_code,
+      product_name,
+      category_id,
+      brand_id,
+      brand,
+      uom_id,
+      tiles_type,
+      description,
+      purchase_price,
+      selling_price,
+      status,
+      attribute_values,
+      size_ids,
+      texture_ids,
+    } = req.body || {};
 
     if (!product_name || !String(product_name).trim()) {
       return res.status(400).json({ success: false, message: 'Product name is required.' });
@@ -80,16 +133,26 @@ async function update(req, res) {
     if (!category_id) {
       return res.status(400).json({ success: false, message: 'Category is required.' });
     }
+    const priceErr = validatePricing(purchase_price, selling_price);
+    if (priceErr) {
+      return res.status(400).json({ success: false, message: priceErr });
+    }
 
     const updated = await productService.updateProduct(Number(req.params.id), {
       product_code,
       product_name,
       category_id,
+      brand_id,
       brand,
+      uom_id,
       tiles_type,
       description,
-      image_url,
+      purchase_price,
+      selling_price,
       status,
+      attribute_values,
+      size_ids,
+      texture_ids,
     });
 
     if (!updated) {
@@ -101,7 +164,10 @@ async function update(req, res) {
       return res.status(409).json({ success: false, message: 'Product code already exists.' });
     }
     if (err.code === '23503') {
-      return res.status(400).json({ success: false, message: 'Selected category does not exist.' });
+      return res.status(400).json({
+        success: false,
+        message: 'One or more selected master references (category, brand, UOM, size, attribute, or texture) are invalid.',
+      });
     }
     console.error('Error updating product:', err);
     return res.status(500).json({ success: false, message: 'Failed to update product.' });

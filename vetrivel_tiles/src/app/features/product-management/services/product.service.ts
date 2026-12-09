@@ -1,6 +1,12 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
+import { ProductImage } from './product-image.service';
+
+export interface ProductAttributeSelection {
+  attribute_id: number;
+  attribute_value_id: number;
+}
 
 export interface Product {
   id: number;
@@ -8,23 +14,41 @@ export interface Product {
   product_name: string;
   category_id: number;
   category_name?: string;
+  brand_id?: number | null;
   brand: string;
+  uom_id?: number | null;
+  uom_name?: string;
+  uom_symbol?: string;
   tiles_type?: string;
   description: string;
+  purchase_price?: number;
+  selling_price?: number;
   image_url?: string;
+  size_count?: number;
   status: 'Active' | 'Inactive';
   created_at: string;
   updated_at: string;
+  attribute_values?: ProductAttributeSelection[];
+  size_ids?: number[];
+  texture_ids?: number[];
+  images?: ProductImage[];
 }
 
 export interface ProductPayload {
   product_code?: string;
   product_name: string;
   category_id: number;
+  brand_id?: number | null;
   brand?: string;
+  uom_id?: number | null;
   tiles_type?: string;
   description?: string;
+  purchase_price?: number;
+  selling_price?: number;
   status: 'Active' | 'Inactive';
+  attribute_values?: ProductAttributeSelection[];
+  size_ids?: number[];
+  texture_ids?: number[];
 }
 
 interface ApiResponse<T> {
@@ -62,6 +86,12 @@ export class ProductService {
 
     return this.http
       .get<ApiResponse<Product[]>>(this.baseUrl, { params })
+      .pipe(map((res) => res.data));
+  }
+
+  getById(id: number): Observable<Product> {
+    return this.http
+      .get<ApiResponse<Product>>(`${this.baseUrl}/${id}`)
       .pipe(map((res) => res.data));
   }
 

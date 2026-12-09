@@ -84,6 +84,14 @@ export const routes: Routes = [
         title: 'Brand Management | Vetrivel Tiles',
       },
       {
+        path: 'product-management/uoms',
+        loadComponent: () =>
+          import('./features/product-management/uoms/uoms.component').then(
+            (m) => m.UomsComponent
+          ),
+        title: 'Units of Measurement | Vetrivel Tiles',
+      },
+      {
         path: 'admin/roles',
         canActivate: [adminGuard],
         loadComponent: () =>

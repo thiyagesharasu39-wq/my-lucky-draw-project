@@ -156,8 +156,9 @@
             <th>Product Name</th>
             <th>Category</th>
             <th>Brand</th>
-            <th>Tiles Type</th>
-            <th>Description</th>
+            <th>UOM</th>
+            <th>Sizes</th>
+            <th>Selling Price</th>
             <th>Status</th>
             <th class="actions-col">Actions</th>
           </tr>
@@ -165,9 +166,17 @@
         <tbody>
           <tr *ngFor="let prod of filteredProducts()">
             <td>
-              <div class="tile-thumb" [ngStyle]="getTileSwatchStyle(prod)" [title]="prod.product_name">
-                <div class="tile-grid-overlay"></div>
-              </div>
+              <img
+                *ngIf="prod.image_url; else swatchFallback"
+                class="tile-thumb real-thumb"
+                [src]="resolveImageUrl(prod.image_url)"
+                [alt]="prod.product_name"
+              />
+              <ng-template #swatchFallback>
+                <div class="tile-thumb" [ngStyle]="getTileSwatchStyle(prod)" [title]="prod.product_name">
+                  <div class="tile-grid-overlay"></div>
+                </div>
+              </ng-template>
             </td>
             <td>
               <span class="code-badge">{{ prod.product_code }}</span>
@@ -177,10 +186,9 @@
               <span class="category-chip">{{ prod.category_name || 'Uncategorized' }}</span>
             </td>
             <td>{{ prod.brand || 'Vetrivel' }}</td>
-            <td>{{ prod.tiles_type || '—' }}</td>
-            <td class="desc-cell" [title]="prod.description">
-              {{ prod.description || '—' }}
-            </td>
+            <td>{{ prod.uom_symbol || prod.uom_name || '—' }}</td>
+            <td>{{ prod.size_count || 0 }}</td>
+            <td>₹{{ (prod.selling_price ?? 0) | number: '1.2-2' }}</td>
             <td>
               <span
                 class="status-pill"
@@ -227,15 +235,15 @@
 
 <!-- Right-Side Drawer -->
 <div class="drawer-backdrop" *ngIf="drawerOpen()" (click)="closeDrawer()"></div>
-<aside class="erp-drawer" *ngIf="drawerOpen()">
+<aside class="erp-drawer erp-drawer-wide" *ngIf="drawerOpen()">
   <div class="drawer-header">
     <h2>
       {{
         drawerMode() === 'create'
-          ? 'Add Product'
+          ? 'Add Product Master'
           : drawerMode() === 'edit'
-            ? 'Edit Product'
-            : 'Product Details'
+            ? 'Edit Product Master'
+            : 'Product Master Details'
       }}
     </h2>
     <button type="button" class="close-btn" (click)="closeDrawer()" aria-label="Close">
@@ -247,6 +255,11 @@
     <div class="drawer-error" *ngIf="drawerError()">
       <i class="pi pi-exclamation-triangle"></i>
       <span>{{ drawerError() }}</span>
+    </div>
+
+    <div class="loading-state" *ngIf="detailLoading()">
+      <i class="pi pi-spin pi-spinner"></i>
+      <span>Loading product master details...</span>
     </div>
 
     <div class="no-category-alert" *ngIf="activeCategories().length === 0">
@@ -263,81 +276,228 @@
       </div>
     </div>
 
-    <div class="form-field">
-      <label for="product_code">Product Code *</label>
-      <input
-        id="product_code"
-        type="text"
-        formControlName="product_code"
-        placeholder="e.g. VT-1001"
-      />
-      <small class="field-error" *ngIf="form.controls.product_code.touched && form.controls.product_code.invalid">
-        Product code is required.
-      </small>
+    <!-- 1. Basic Information -->
+    <div class="master-section">
+      <h3 class="section-title">1. Basic Information</h3>
+      <div class="section-grid">
+        <div class="form-field">
+          <label for="product_code">Product Code *</label>
+          <input id="product_code" type="text" formControlName="product_code" placeholder="e.g. VT-1001" />
+          <small class="field-error" *ngIf="form.controls.product_code.touched && form.controls.product_code.invalid">
+            Product code is required.
+          </small>
+        </div>
+
+        <div class="form-field">
+          <label for="product_name">Product Name *</label>
+          <input id="product_name" type="text" formControlName="product_name" placeholder="e.g. White Marble Glossy" />
+          <small class="field-error" *ngIf="form.controls.product_name.touched && form.controls.product_name.invalid">
+            Product name is required.
+          </small>
+        </div>
+
+        <div class="form-field">
+          <label for="category_id">Product Category *</label>
+          <select id="category_id" formControlName="category_id">
+            <option [ngValue]="null" disabled>Select a category</option>
+            <option *ngFor="let cat of activeCategories()" [ngValue]="cat.id">
+              {{ cat.category_name }}
+            </option>
+          </select>
+          <small class="field-error" *ngIf="form.controls.category_id.touched && form.controls.category_id.invalid">
+            Category is required.
+          </small>
+        </div>
+
+        <div class="form-field">
+          <label for="brand_id">Brand</label>
+          <select id="brand_id" formControlName="brand_id">
+            <option [ngValue]="null">Select Brand</option>
+            <option *ngFor="let b of activeBrands()" [ngValue]="b.id">
+              {{ b.brand_name }}
+            </option>
+          </select>
+        </div>
+
+        <div class="form-field">
+          <label for="uom_id">Unit of Measurement (UOM)</label>
+          <select id="uom_id" formControlName="uom_id">
+            <option [ngValue]="null">Select UOM</option>
+            <option *ngFor="let u of activeUoms()" [ngValue]="u.id">
+              {{ u.unit_name }} ({{ u.unit_symbol }})
+            </option>
+          </select>
+        </div>
+
+        <div class="form-field col-span-2">
+          <label for="description">Description</label>
+          <textarea
+            id="description"
+            rows="2"
+            formControlName="description"
+            placeholder="Brief description of this tile product..."
+          ></textarea>
+        </div>
+      </div>
     </div>
 
-    <div class="form-field">
-      <label for="product_name">Product Name *</label>
-      <input
-        id="product_name"
-        type="text"
-        formControlName="product_name"
-        placeholder="e.g. White Marble Glossy"
-      />
-      <small class="field-error" *ngIf="form.controls.product_name.touched && form.controls.product_name.invalid">
-        Product name is required.
-      </small>
+    <!-- 2. Tile Specifications -->
+    <div class="master-section">
+      <h3 class="section-title">2. Tile Specifications</h3>
+      <p class="section-hint" *ngIf="attributeDefs().length === 0">
+        No active tile attributes configured yet.
+      </p>
+      <div class="section-grid" *ngIf="attributeDefs().length > 0">
+        <div class="form-field" *ngFor="let attr of attributeDefs()">
+          <label [for]="'attr_' + attr.id">{{ attr.attribute_name }}</label>
+          <select
+            [id]="'attr_' + attr.id"
+            [disabled]="drawerMode() === 'view'"
+            [ngModel]="selectedAttrValues()[attr.id] ?? null"
+            (ngModelChange)="setAttributeValue(attr.id, $event)"
+            [ngModelOptions]="{ standalone: true }"
+          >
+            <option [ngValue]="null">Select {{ attr.attribute_name }}</option>
+            <option
+              *ngFor="let val of attr.values"
+              [ngValue]="val.id"
+              [disabled]="!val.is_active"
+            >
+              {{ val.value_label }}
+            </option>
+          </select>
+        </div>
+      </div>
     </div>
 
-    <div class="form-field">
-      <label for="category_id">Category *</label>
-      <select id="category_id" formControlName="category_id">
-        <option [ngValue]="null" disabled>Select a category</option>
-        <option *ngFor="let cat of activeCategories()" [ngValue]="cat.id">
-          {{ cat.category_name }}
-        </option>
-      </select>
-      <small class="field-error" *ngIf="form.controls.category_id.touched && form.controls.category_id.invalid">
-        Category is required.
-      </small>
+    <!-- 3. Sizes & Variants -->
+    <div class="master-section">
+      <h3 class="section-title">3. Sizes &amp; Variants</h3>
+      <p class="section-hint" *ngIf="activeSizes().length === 0">
+        No active tile sizes found. Add sizes in Tile Sizes Management.
+      </p>
+      <div class="chip-grid" *ngIf="activeSizes().length > 0">
+        <button
+          type="button"
+          class="select-chip"
+          *ngFor="let sz of activeSizes()"
+          [class.selected]="isSizeSelected(sz.id)"
+          [disabled]="drawerMode() === 'view'"
+          (click)="toggleSize(sz.id)"
+        >
+          <i class="pi" [class.pi-check-square]="isSizeSelected(sz.id)" [class.pi-stop]="!isSizeSelected(sz.id)"></i>
+          <span>{{ sz.size_name }} ({{ sz.length }}×{{ sz.width }} {{ sz.measurement_unit }})</span>
+        </button>
+      </div>
     </div>
 
-    <div class="form-field">
-      <label for="brand">Brand</label>
-      <input
-        id="brand"
-        type="text"
-        formControlName="brand"
-        placeholder="e.g. Vetrivel"
-      />
+    <!-- 4. Images & Textures -->
+    <div class="master-section">
+      <h3 class="section-title">4. Images &amp; Textures</h3>
+
+      <div class="sub-block">
+        <label class="sub-label">Product Images</label>
+        <div class="media-grid" *ngIf="existingImages().length > 0">
+          <div class="media-card" *ngFor="let img of existingImages()" [class.primary]="img.is_primary">
+            <img [src]="resolveImageUrl(img.image_path)" [alt]="img.image_name" />
+            <div class="media-actions" *ngIf="drawerMode() !== 'view'">
+              <button
+                type="button"
+                class="mini-btn"
+                *ngIf="!img.is_primary"
+                (click)="onSetExistingPrimary(img)"
+              >
+                Set Primary
+              </button>
+              <span class="primary-tag" *ngIf="img.is_primary">Primary</span>
+              <button type="button" class="mini-btn danger" (click)="onDeleteExistingImage(img)">
+                &times;
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <label class="upload-box" *ngIf="drawerMode() !== 'view'" for="master_images_input">
+          <i class="pi pi-cloud-upload"></i>
+          <span>Upload product images (JPG, PNG, WEBP, max 5 MB)</span>
+          <input
+            id="master_images_input"
+            type="file"
+            multiple
+            accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+            (change)="onProductImagesSelected($event)"
+          />
+        </label>
+
+        <div class="media-grid" *ngIf="pendingImages().length > 0">
+          <div
+            class="media-card"
+            *ngFor="let item of pendingImages(); let i = index"
+            [class.primary]="pendingPrimaryIndex() === i"
+          >
+            <img [src]="item.previewUrl" [alt]="item.file.name" />
+            <div class="media-actions">
+              <button
+                type="button"
+                class="mini-btn"
+                (click)="pendingPrimaryIndex.set(i)"
+              >
+                {{ pendingPrimaryIndex() === i ? 'Primary' : 'Make Primary' }}
+              </button>
+              <button type="button" class="mini-btn danger" (click)="removePendingImage(i)">
+                &times;
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="sub-block">
+        <label class="sub-label">Texture Assets (3D-ready maps)</label>
+        <p class="section-hint" *ngIf="activeTextures().length === 0">
+          No active texture assets available.
+        </p>
+        <div class="texture-grid" *ngIf="activeTextures().length > 0">
+          <button
+            type="button"
+            class="texture-chip"
+            *ngFor="let tex of activeTextures()"
+            [class.selected]="isTextureSelected(tex.id)"
+            [disabled]="drawerMode() === 'view'"
+            (click)="toggleTexture(tex.id)"
+          >
+            <img [src]="resolveTextureUrl(tex.texture_path)" [alt]="tex.texture_name" />
+            <div>
+              <strong>{{ tex.texture_name }}</strong>
+              <small>{{ tex.texture_type }}</small>
+            </div>
+          </button>
+        </div>
+      </div>
     </div>
 
-    <div class="form-field">
-      <label for="tiles_type">Tiles Type</label>
-      <select id="tiles_type" formControlName="tiles_type">
-        <option value="">Select Tiles Type</option>
-        <option *ngFor="let type of tilesTypes" [value]="type">
-          {{ type }}
-        </option>
-      </select>
-    </div>
+    <!-- 5. Pricing & Status -->
+    <div class="master-section">
+      <h3 class="section-title">5. Pricing &amp; Status</h3>
+      <div class="section-grid">
+        <div class="form-field">
+          <label for="purchase_price">Purchase Price (₹) *</label>
+          <input id="purchase_price" type="number" step="0.01" min="0" formControlName="purchase_price" />
+        </div>
 
-    <div class="form-field">
-      <label for="description">Description</label>
-      <textarea
-        id="description"
-        rows="3"
-        formControlName="description"
-        placeholder="Brief description of this tile product..."
-      ></textarea>
-    </div>
+        <div class="form-field">
+          <label for="selling_price">Selling Price (₹) *</label>
+          <input id="selling_price" type="number" step="0.01" min="0" formControlName="selling_price" />
+        </div>
 
-    <div class="form-field">
-      <label for="status">Status *</label>
-      <select id="status" formControlName="status">
-        <option value="Active">Active</option>
-        <option value="Inactive">Inactive</option>
-      </select>
+        <div class="form-field">
+          <label for="status">Status *</label>
+          <select id="status" formControlName="status">
+            <option value="Active">Active</option>
+            <option value="Inactive">Inactive</option>
+          </select>
+        </div>
+      </div>
     </div>
 
     <div class="drawer-footer">
