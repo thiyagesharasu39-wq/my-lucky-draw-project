@@ -15,6 +15,7 @@ const productImageRoutes = require('./routes/productImageRoutes');
 const textureAssetRoutes = require('./routes/textureAssetRoutes');
 const brandRoutes = require('./routes/brandRoutes');
 const uomRoutes = require('./routes/uomRoutes');
+const showroomRoutes = require('./routes/showroomRoutes');
 
 const app = express();
 const PORT = Number(process.env.PORT) || 5000;
@@ -73,6 +74,7 @@ app.use('/api/product-images', productImageRoutes);
 app.use('/api/texture-assets', textureAssetRoutes);
 app.use('/api/brands', brandRoutes);
 app.use('/api/uoms', uomRoutes);
+app.use('/api/showroom', showroomRoutes);
 
 app.use((_req, res) => {
   res.status(404).json({

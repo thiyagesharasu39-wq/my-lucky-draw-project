@@ -85,7 +85,7 @@
   img { width: 100%; max-height: 75dvh; object-fit: contain; display: block; background: #0f172a; }
 }
 
-.drawer-panel { width: 100%; max-width: 470px; height: 100%; background: #fff; display: flex; flex-direction: column; }
+.drawer-panel { width: 70vw; max-width: 70vw; height: 100%; background: #fff; display: flex; flex-direction: column; }
 .drawer-header {
   display: flex; justify-content: space-between; align-items: flex-start; padding: 1.25rem 1.5rem;
   background: linear-gradient(90deg, var(--vt-navy-950), var(--vt-navy-900)); color: #fff;

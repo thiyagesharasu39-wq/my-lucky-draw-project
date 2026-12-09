@@ -1,0 +1,152 @@
+<div class="spd-shell">
+  <!-- Top Showroom Navigation -->
+  <header class="spd-topbar">
+    <button type="button" class="spd-back-btn" (click)="goBack()">
+      &larr; Back to Collections
+    </button>
+
+    <a class="spd-brand" routerLink="/showroom" aria-label="Vetrivel Tiles Digital Showroom">
+      <img
+        src="assets/images/vetrivel-tiles-logo.png"
+        alt="Vetrivel Tiles Logo"
+        class="spd-brand-logo"
+      />
+      <span>VETRIVEL TILES SHOWROOM</span>
+    </a>
+  </header>
+
+  @if (loading()) {
+    <section class="spd-state-box" aria-live="polite">
+      <div class="spd-spinner"></div>
+      <h2>Loading Tile Details...</h2>
+      <p>Fetching high-resolution gallery, specifications, sizes, and surface textures.</p>
+    </section>
+  } @else if (errorMessage()) {
+    <section class="spd-state-box spd-state-error" role="alert">
+      <h2>Unable to Display Tile</h2>
+      <p>{{ errorMessage() }}</p>
+      <button type="button" class="spd-primary-btn" (click)="goBack()">
+        Return to Showroom Catalogue
+      </button>
+    </section>
+  } @else {
+    @if (product(); as item) {
+      <main class="spd-main">
+      <!-- Left / Primary Visual Focus: Product Gallery -->
+      <section class="spd-gallery-panel" aria-label="Product image gallery">
+        <div class="spd-stage">
+          @if (activeImage(); as img) {
+            <img [src]="assetUrl(img.image_path)" [alt]="img.image_name || item.product_name" class="spd-stage-img" />
+          } @else {
+            <div class="spd-stage-empty">No Showroom Image Uploaded</div>
+          }
+
+          @if (galleryImages().length > 1) {
+            <button type="button" class="spd-nav-arrow spd-prev" (click)="previousImage()" aria-label="Previous image">
+              &#8249;
+            </button>
+            <button type="button" class="spd-nav-arrow spd-next" (click)="nextImage()" aria-label="Next image">
+              &#8250;
+            </button>
+            <span class="spd-image-counter">
+              {{ activeImageIndex() + 1 }} / {{ galleryImages().length }}
+            </span>
+          }
+        </div>
+
+        @if (galleryImages().length > 1) {
+          <div class="spd-thumbs">
+            @for (img of galleryImages(); track img.id || $index; let i = $index) {
+              <button
+                type="button"
+                class="spd-thumb-btn"
+                [class.is-active]="activeImageIndex() === i"
+                (click)="selectImage(i)"
+                [attr.aria-label]="'View image ' + (i + 1)"
+              >
+                <img [src]="assetUrl(img.image_path)" [alt]="img.image_name || item.product_name" />
+              </button>
+            }
+          </div>
+        }
+      </section>
+
+      <!-- Right: Tile Information, Specs, Sizes & Textures -->
+      <section class="spd-info-panel">
+        <div class="spd-badges">
+          <span class="spd-code-pill">{{ item.product_code }}</span>
+          <span class="spd-cat-pill">{{ item.category_name || 'Tile Collection' }}</span>
+          @if (item.brand) {
+            <span class="spd-brand-pill">{{ item.brand }}</span>
+          }
+        </div>
+
+        <h1 class="spd-title">{{ item.product_name }}</h1>
+
+        @if (item.description) {
+          <p class="spd-description">{{ item.description }}</p>
+        }
+
+        <!-- Tile Specifications -->
+        <div class="spd-card">
+          <h2>Tile Specifications</h2>
+          @if (formattedSpecifications().length > 0) {
+            <div class="spd-spec-grid">
+              @for (spec of formattedSpecifications(); track spec.label) {
+                <div class="spd-spec-item">
+                  <span class="spd-spec-label">{{ spec.label }}</span>
+                  <strong class="spd-spec-value">{{ spec.value }}</strong>
+                </div>
+              }
+            </div>
+          } @else {
+            <p class="spd-muted">Ask our showroom advisor for detailed technical specifications.</p>
+          }
+        </div>
+
+        <!-- Available Tile Sizes -->
+        <div class="spd-card">
+          <h2>Available Tile Sizes</h2>
+          @if (item.sizes.length > 0) {
+            <div class="spd-size-list">
+              @for (size of item.sizes; track size.id) {
+                <div class="spd-size-chip">
+                  <strong>{{ size.size_name }}</strong>
+                  <span>{{ size.length }} &times; {{ size.width }} {{ size.measurement_unit }}</span>
+                </div>
+              }
+            </div>
+          } @else {
+            <p class="spd-muted">Standard showroom dimensions available on request.</p>
+          }
+        </div>
+
+        <!-- Surface Texture Previews -->
+        @if (item.textures.length > 0) {
+          <div class="spd-card">
+            <h2>Surface Texture Preview</h2>
+            <div class="spd-texture-grid">
+              @for (tex of item.textures; track tex.id) {
+                <div class="spd-texture-card">
+                  <div class="spd-texture-thumb">
+                    @if (tex.texture_path) {
+                      <img [src]="assetUrl(tex.texture_path)" [alt]="tex.texture_name" loading="lazy" />
+                    }
+                  </div>
+                  <div class="spd-texture-info">
+                    <strong>{{ tex.texture_name }}</strong>
+                    <span>{{ tex.texture_type || tex.texture_code }}</span>
+                    @if (tex.description) {
+                      <p>{{ tex.description }}</p>
+                    }
+                  </div>
+                </div>
+              }
+            </div>
+          </div>
+        }
+      </section>
+    </main>
+    }
+  }
+</div>

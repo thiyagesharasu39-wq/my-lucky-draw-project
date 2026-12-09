@@ -1,0 +1,295 @@
+<div class="sr-shell">
+  <!-- Top Showroom Bar -->
+  <header class="sr-topbar">
+    <a class="sr-brand" routerLink="/showroom" aria-label="Vetrivel Tiles Digital Showroom">
+      <img
+        src="assets/images/vetrivel-tiles-logo.png"
+        alt="Vetrivel Tiles Logo"
+        class="sr-brand-logo"
+      />
+      <div class="sr-brand-text">
+        <span class="sr-brand-name">VETRIVEL TILES</span>
+        <span class="sr-brand-sub">Digital Showroom Experience</span>
+      </div>
+    </a>
+
+    <div class="sr-topbar-meta">
+      <span class="sr-pill">
+        <span class="sr-pill-dot"></span>
+        Coimbatore Flagship Showroom
+      </span>
+      <span class="sr-count-badge" *ngIf="!loading() && !errorMessage()">
+        {{ allProducts().length }} Active Collections
+      </span>
+      <a class="sr-home-btn" routerLink="/dashboard" aria-label="Back to Home">
+        &larr; Back to Home
+      </a>
+    </div>
+  </header>
+
+  <!-- Hero Banner -->
+  <section class="sr-hero">
+    <div class="sr-hero-content">
+      <span class="sr-kicker">ARCHITECTURAL SURFACES &amp; SANITARY WARE</span>
+      <h1 class="sr-hero-title">Explore Our Tile Collections</h1>
+      <p class="sr-hero-desc">
+        Touch any category or tile card to inspect high-resolution finishes, sizes, specifications,
+        and surface textures available in our showroom.
+      </p>
+
+      <!-- Touch-friendly Search & Filters -->
+      <div class="sr-filter-bar" role="search">
+        <div class="sr-search-box">
+          <svg class="sr-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="8" />
+            <path d="m21 21-4.3-4.3" />
+          </svg>
+          <input
+            type="search"
+            class="sr-search-input"
+            placeholder="Search by tile name or product code (e.g. VT-1001)..."
+            [ngModel]="searchTerm()"
+            (ngModelChange)="onSearchChange($event)"
+            aria-label="Search tiles by name or product code"
+          />
+          @if (searchTerm()) {
+            <button type="button" class="sr-clear-input" (click)="onSearchChange('')" aria-label="Clear search">
+              &times;
+            </button>
+          }
+        </div>
+
+        <select
+          class="sr-select"
+          [ngModel]="selectedCategoryId() ?? ''"
+          (ngModelChange)="onCategoryDropdownChange($event)"
+          aria-label="Filter by category"
+        >
+          <option value="">All Categories</option>
+          @for (cat of categories(); track cat.id) {
+            <option [value]="cat.id">{{ cat.category_name }} ({{ cat.product_count }})</option>
+          }
+        </select>
+
+        <select
+          class="sr-select"
+          [ngModel]="selectedBrand()"
+          (ngModelChange)="onBrandChange($event)"
+          aria-label="Filter by brand"
+        >
+          <option value="">All Brands</option>
+          @for (b of brands(); track b.id) {
+            <option [value]="b.brand_name">{{ b.brand_name }}</option>
+          }
+        </select>
+
+        @if (hasActiveFilter()) {
+          <button type="button" class="sr-reset-btn" (click)="clearFilters()">
+            Reset Filters
+          </button>
+        }
+      </div>
+    </div>
+  </section>
+
+  <!-- Loading State -->
+  @if (loading()) {
+    <section class="sr-state-box" aria-live="polite">
+      <div class="sr-spinner"></div>
+      <h2>Loading Showroom Collections...</h2>
+      <p>Preparing tile categories, textures, and high-resolution previews.</p>
+    </section>
+  } @else if (errorMessage()) {
+    <!-- Error State -->
+    <section class="sr-state-box sr-state-error" role="alert">
+      <h2>Showroom Catalogue Unavailable</h2>
+      <p>{{ errorMessage() }}</p>
+      <button type="button" class="sr-primary-btn" (click)="loadShowroom()">
+        Retry Loading
+      </button>
+    </section>
+  } @else {
+    <main class="sr-main">
+      <!-- Category Cards -->
+      @if (categories().length > 0) {
+        <section class="sr-section">
+          <div class="sr-section-head">
+            <div>
+              <span class="sr-section-tag">BROWSE BY SPACE</span>
+              <h2>Tile Categories</h2>
+            </div>
+            @if (selectedCategoryId() !== null) {
+              <button type="button" class="sr-link-btn" (click)="selectCategory(null)">
+                Show All Categories
+              </button>
+            }
+          </div>
+
+          <div class="sr-category-grid">
+            @for (cat of categories(); track cat.id) {
+              <button
+                type="button"
+                class="sr-category-card"
+                [class.is-active]="selectedCategoryId() === cat.id"
+                (click)="selectCategory(cat.id)"
+              >
+                <div class="sr-category-media">
+                  @if (cat.preview_image) {
+                    <img [src]="assetUrl(cat.preview_image)" [alt]="cat.category_name" loading="lazy" />
+                  } @else {
+                    <div class="sr-placeholder-tile">{{ cat.category_name.slice(0, 2).toUpperCase() }}</div>
+                  }
+                  <span class="sr-category-count">{{ cat.product_count }} Tiles</span>
+                </div>
+                <div class="sr-category-body">
+                  <h3>{{ cat.category_name }}</h3>
+                  <p>{{ cat.description || 'Explore curated surfaces in this collection.' }}</p>
+                </div>
+              </button>
+            }
+          </div>
+        </section>
+      }
+
+      <!-- Featured & Latest sections shown when browsing unfiltered -->
+      @if (!hasActiveFilter() && featuredProducts().length > 0) {
+        <section class="sr-section">
+          <div class="sr-section-head">
+            <div>
+              <span class="sr-section-tag">SHOWROOM HIGHLIGHTS</span>
+              <h2>Featured Products</h2>
+            </div>
+          </div>
+
+          <div class="sr-product-grid">
+            @for (product of featuredProducts(); track product.id) {
+              <article class="sr-product-card" (click)="openProduct(product)" tabindex="0" (keydown.enter)="openProduct(product)">
+                <div class="sr-product-media">
+                  @if (product.image_url) {
+                    <img [src]="assetUrl(product.image_url)" [alt]="product.product_name" loading="lazy" />
+                  } @else {
+                    <div class="sr-placeholder-tile">NO IMAGE</div>
+                  }
+                  <span class="sr-code-badge">{{ product.product_code }}</span>
+                </div>
+                <div class="sr-product-body">
+                  <div class="sr-product-meta">
+                    <span>{{ product.category_name || 'Tiles' }}</span>
+                    @if (product.brand) {
+                      <span>&bull; {{ product.brand }}</span>
+                    }
+                  </div>
+                  <h3>{{ product.product_name }}</h3>
+                  <div class="sr-product-footer">
+                    <span>{{ product.size_count || 0 }} Sizes Available</span>
+                    <span class="sr-explore-cta">View Details &rarr;</span>
+                  </div>
+                </div>
+              </article>
+            }
+          </div>
+        </section>
+      }
+
+      @if (!hasActiveFilter() && latestProducts().length > 0) {
+        <section class="sr-section">
+          <div class="sr-section-head">
+            <div>
+              <span class="sr-section-tag">NEW ARRIVALS</span>
+              <h2>Latest Collections</h2>
+            </div>
+          </div>
+
+          <div class="sr-product-grid">
+            @for (product of latestProducts(); track product.id) {
+              <article class="sr-product-card" (click)="openProduct(product)" tabindex="0" (keydown.enter)="openProduct(product)">
+                <div class="sr-product-media">
+                  @if (product.image_url) {
+                    <img [src]="assetUrl(product.image_url)" [alt]="product.product_name" loading="lazy" />
+                  } @else {
+                    <div class="sr-placeholder-tile">NO IMAGE</div>
+                  }
+                  <span class="sr-code-badge">{{ product.product_code }}</span>
+                </div>
+                <div class="sr-product-body">
+                  <div class="sr-product-meta">
+                    <span>{{ product.category_name || 'Tiles' }}</span>
+                    @if (product.brand) {
+                      <span>&bull; {{ product.brand }}</span>
+                    }
+                  </div>
+                  <h3>{{ product.product_name }}</h3>
+                  <div class="sr-product-footer">
+                    <span>{{ product.size_count || 0 }} Sizes Available</span>
+                    <span class="sr-explore-cta">View Details &rarr;</span>
+                  </div>
+                </div>
+              </article>
+            }
+          </div>
+        </section>
+      }
+
+      <!-- Full / Filtered Tile Catalogue -->
+      <section class="sr-section" id="showroom-catalogue-grid">
+        <div class="sr-section-head">
+          <div>
+            <span class="sr-section-tag">COMPLETE SHOWROOM DIRECTORY</span>
+            <h2>
+              @if (selectedCategoryName()) {
+                {{ selectedCategoryName() }}
+              } @else if (hasActiveFilter()) {
+                Filtered Tile Results
+              } @else {
+                All Showroom Tiles
+              }
+            </h2>
+          </div>
+          <span class="sr-result-count">{{ filteredProducts().length }} products</span>
+        </div>
+
+        @if (filteredProducts().length === 0) {
+          <div class="sr-state-box">
+            <h3>No matching tiles found</h3>
+            <p>Try clearing your search or selecting another category or brand.</p>
+            <button type="button" class="sr-primary-btn" (click)="clearFilters()">
+              View All Tiles
+            </button>
+          </div>
+        } @else {
+          <div class="sr-product-grid">
+            @for (product of filteredProducts(); track product.id) {
+              <article class="sr-product-card" (click)="openProduct(product)" tabindex="0" (keydown.enter)="openProduct(product)">
+                <div class="sr-product-media">
+                  @if (product.image_url) {
+                    <img [src]="assetUrl(product.image_url)" [alt]="product.product_name" loading="lazy" />
+                  } @else {
+                    <div class="sr-placeholder-tile">NO IMAGE</div>
+                  }
+                  <span class="sr-code-badge">{{ product.product_code }}</span>
+                </div>
+                <div class="sr-product-body">
+                  <div class="sr-product-meta">
+                    <span>{{ product.category_name || 'Tiles' }}</span>
+                    @if (product.brand) {
+                      <span>&bull; {{ product.brand }}</span>
+                    }
+                  </div>
+                  <h3>{{ product.product_name }}</h3>
+                  <div class="sr-product-footer">
+                    <span>{{ product.size_count || 0 }} Sizes Available</span>
+                    <span class="sr-explore-cta">View Details &rarr;</span>
+                  </div>
+                </div>
+              </article>
+            }
+          </div>
+        }
+      </section>
+    </main>
+  }
+
+  <footer class="sr-footer">
+    <span>&copy; 2026 Vetrivel Tiles, Coimbatore &bull; Digital Showroom Catalogue</span>
+  </footer>
+</div>

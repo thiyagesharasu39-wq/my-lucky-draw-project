@@ -1,4 +1,4 @@
-<div class="page-container">
+<div class="page-container" *ngIf="!drawerOpen()">
   <!-- Toast Notification -->
   <div
     class="toast-banner"
@@ -233,9 +233,8 @@
   </div>
 </div>
 
-<!-- Right-Side Drawer -->
-<div class="drawer-backdrop" *ngIf="drawerOpen()" (click)="closeDrawer()"></div>
-<aside class="erp-drawer erp-drawer-wide" *ngIf="drawerOpen()">
+<!-- Full-Screen Product Master Form -->
+<section class="product-master-fullscreen" *ngIf="drawerOpen()" role="dialog" aria-modal="true" aria-label="Product Master Form">
   <div class="drawer-header">
     <h2>
       {{
@@ -298,7 +297,7 @@
 
         <div class="form-field">
           <label for="category_id">Product Category *</label>
-          <select id="category_id" formControlName="category_id">
+          <select id="category_id" formControlName="category_id" [compareWith]="compareIds">
             <option [ngValue]="null" disabled>Select a category</option>
             <option *ngFor="let cat of activeCategories()" [ngValue]="cat.id">
               {{ cat.category_name }}
@@ -311,7 +310,7 @@
 
         <div class="form-field">
           <label for="brand_id">Brand</label>
-          <select id="brand_id" formControlName="brand_id">
+          <select id="brand_id" formControlName="brand_id" [compareWith]="compareIds">
             <option [ngValue]="null">Select Brand</option>
             <option *ngFor="let b of activeBrands()" [ngValue]="b.id">
               {{ b.brand_name }}
@@ -321,7 +320,7 @@
 
         <div class="form-field">
           <label for="uom_id">Unit of Measurement (UOM)</label>
-          <select id="uom_id" formControlName="uom_id">
+          <select id="uom_id" formControlName="uom_id" [compareWith]="compareIds">
             <option [ngValue]="null">Select UOM</option>
             <option *ngFor="let u of activeUoms()" [ngValue]="u.id">
               {{ u.unit_name }} ({{ u.unit_symbol }})
@@ -353,6 +352,7 @@
           <select
             [id]="'attr_' + attr.id"
             [disabled]="drawerMode() === 'view'"
+            [compareWith]="compareIds"
             [ngModel]="selectedAttrValues()[attr.id] ?? null"
             (ngModelChange)="setAttributeValue(attr.id, $event)"
             [ngModelOptions]="{ standalone: true }"
@@ -372,9 +372,18 @@
 
     <!-- 3. Sizes & Variants -->
     <div class="master-section">
-      <h3 class="section-title">3. Sizes &amp; Variants</h3>
+      <h3 class="section-title">
+        3. Sizes &amp; Variants
+        <span class="section-hint" *ngIf="selectedSizeIds().length > 0">
+          ({{ selectedSizeIds().length }} selected)
+        </span>
+      </h3>
       <p class="section-hint" *ngIf="activeSizes().length === 0">
-        No active tile sizes found. Add sizes in Tile Sizes Management.
+        No active tile sizes found. Add sizes in
+        <a routerLink="/product-management/sizes" (click)="closeDrawer()">Tile Sizes Management</a>.
+      </p>
+      <p class="section-hint" *ngIf="drawerMode() === 'view' && activeSizes().length > 0 && selectedSizeIds().length === 0">
+        No tile sizes assigned to this product.
       </p>
       <div class="chip-grid" *ngIf="activeSizes().length > 0">
         <button
@@ -400,17 +409,22 @@
         <div class="media-grid" *ngIf="existingImages().length > 0">
           <div class="media-card" *ngFor="let img of existingImages()" [class.primary]="img.is_primary">
             <img [src]="resolveImageUrl(img.image_path)" [alt]="img.image_name" />
-            <div class="media-actions" *ngIf="drawerMode() !== 'view'">
+            <div class="media-actions">
               <button
                 type="button"
                 class="mini-btn"
-                *ngIf="!img.is_primary"
+                *ngIf="drawerMode() !== 'view' && !img.is_primary"
                 (click)="onSetExistingPrimary(img)"
               >
                 Set Primary
               </button>
               <span class="primary-tag" *ngIf="img.is_primary">Primary</span>
-              <button type="button" class="mini-btn danger" (click)="onDeleteExistingImage(img)">
+              <button
+                type="button"
+                class="mini-btn danger"
+                *ngIf="drawerMode() !== 'view'"
+                (click)="onDeleteExistingImage(img)"
+              >
                 &times;
               </button>
             </div>
@@ -500,7 +514,7 @@
       </div>
     </div>
 
-    <div class="drawer-footer">
+    <div class="drawer-footer sticky-bottom-bar">
       <button type="button" class="btn-secondary" (click)="closeDrawer()" [disabled]="saving()">
         {{ drawerMode() === 'view' ? 'Close' : 'Cancel' }}
       </button>
@@ -511,11 +525,17 @@
         [disabled]="saving() || activeCategories().length === 0"
       >
         <i class="pi pi-spin pi-spinner" *ngIf="saving()"></i>
-        <span>{{ saving() ? 'Saving...' : 'Save Product' }}</span>
+        <span>
+          {{
+            saving()
+              ? (drawerMode() === 'edit' ? 'Updating...' : 'Saving...')
+              : (drawerMode() === 'edit' ? 'Update Product' : 'Save Product')
+          }}
+        </span>
       </button>
     </div>
   </form>
-</aside>
+</section>
 
 <!-- Delete Confirmation -->
 <app-confirm-dialog

@@ -242,4 +242,32 @@ describe('ProductCatalogueComponent (Product Master)', () => {
 
     expect(component.drawerOpen()).toBeFalse();
   });
+
+  it('should patch all Product Master fields in view and edit modes', () => {
+    const prod = component.products()[0];
+    component.openViewDrawer(prod);
+
+    const req = httpMock.expectOne('http://localhost:5000/api/products/1');
+    req.flush({
+      success: true,
+      data: {
+        ...prod,
+        brand_id: 1,
+        uom_id: 1,
+        purchase_price: 825,
+        selling_price: 1290,
+        attribute_values: [{ attribute_id: 5, attribute_value_id: 51 }],
+        size_ids: [10],
+        texture_ids: [20],
+        images: [],
+      },
+    });
+
+    expect(component.form.disabled).toBeTrue();
+    expect(component.form.controls.purchase_price.value).toBe(825);
+    expect(component.form.controls.selling_price.value).toBe(1290);
+    expect(component.selectedAttrValues()[5]).toBe(51);
+    expect(component.selectedSizeIds()).toEqual([10]);
+    expect(component.selectedTextureIds()).toEqual([20]);
+  });
 });

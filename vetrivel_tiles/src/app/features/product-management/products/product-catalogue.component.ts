@@ -15,7 +15,7 @@ import {
   Validators,
 } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { finalize, forkJoin, of, switchMap } from 'rxjs';
+import { catchError, finalize, forkJoin, of, switchMap } from 'rxjs';
 import { ConfirmDialogComponent } from '../../../shared/components/confirm-dialog/confirm-dialog.component';
 import {
   AttributeService,
@@ -226,26 +226,46 @@ export class ProductCatalogueComponent implements OnInit {
 
     this.tileSizeService
       .getAll({ status: 'active' })
-      .pipe(takeUntilDestroyed(this.destroyRef))
+      .pipe(
+        catchError(() => of([])),
+        takeUntilDestroyed(this.destroyRef)
+      )
       .subscribe({ next: (sizes) => this.activeSizes.set(sizes) });
 
     this.textureService
       .getAll({ status: 'active' })
-      .pipe(takeUntilDestroyed(this.destroyRef))
+      .pipe(
+        catchError(() => of([])),
+        takeUntilDestroyed(this.destroyRef)
+      )
       .subscribe({ next: (textures) => this.activeTextures.set(textures) });
 
+    this.loadActiveAttributeDefs();
+  }
+
+  private loadActiveAttributeDefs(): void {
     this.attributeService
       .getAll({ status: 'active' })
       .pipe(
         switchMap((attrs) =>
           attrs.length > 0
-            ? forkJoin(attrs.map((a) => this.attributeService.getById(a.id)))
-            : of([])
+            ? forkJoin(
+                attrs.map((a) =>
+                  this.attributeService
+                    .getById(a.id)
+                    .pipe(catchError(() => of(null)))
+                )
+              )
+            : of([] as (TileAttributeDetail | null)[])
         ),
+        catchError(() => of([] as (TileAttributeDetail | null)[])),
         takeUntilDestroyed(this.destroyRef)
       )
       .subscribe({
-        next: (details) => this.attributeDefs.set(details),
+        next: (details) =>
+          this.attributeDefs.set(
+            details.filter((d): d is TileAttributeDetail => d !== null)
+          ),
       });
   }
 
@@ -291,6 +311,7 @@ export class ProductCatalogueComponent implements OnInit {
   }
 
   openCreateDrawer(): void {
+    this.ensureSpecsAndSizesLoaded();
     this.drawerMode.set('create');
     this.selectedProduct.set(null);
     this.drawerError.set(null);
@@ -344,6 +365,13 @@ export class ProductCatalogueComponent implements OnInit {
     }
   }
 
+  compareIds = (a: unknown, b: unknown): boolean => {
+    if (a === null || a === undefined || b === null || b === undefined) {
+      return a === b;
+    }
+    return Number(a) === Number(b);
+  };
+
   setAttributeValue(attributeId: number, rawValue: unknown): void {
     const valId = rawValue ? Number(rawValue) : null;
     this.selectedAttrValues.update((map) => ({
@@ -353,26 +381,32 @@ export class ProductCatalogueComponent implements OnInit {
   }
 
   isSizeSelected(sizeId: number): boolean {
-    return this.selectedSizeIds().includes(sizeId);
+    const target = Number(sizeId);
+    return this.selectedSizeIds().some((id) => Number(id) === target);
   }
 
   toggleSize(sizeId: number): void {
     if (this.drawerMode() === 'view') return;
+    const target = Number(sizeId);
     this.selectedSizeIds.update((ids) =>
-      ids.includes(sizeId) ? ids.filter((id) => id !== sizeId) : [...ids, sizeId]
+      ids.some((id) => Number(id) === target)
+        ? ids.filter((id) => Number(id) !== target)
+        : [...ids, target]
     );
   }
 
   isTextureSelected(textureId: number): boolean {
-    return this.selectedTextureIds().includes(textureId);
+    const target = Number(textureId);
+    return this.selectedTextureIds().some((id) => Number(id) === target);
   }
 
   toggleTexture(textureId: number): void {
     if (this.drawerMode() === 'view') return;
+    const target = Number(textureId);
     this.selectedTextureIds.update((ids) =>
-      ids.includes(textureId)
-        ? ids.filter((id) => id !== textureId)
-        : [...ids, textureId]
+      ids.some((id) => Number(id) === target)
+        ? ids.filter((id) => Number(id) !== target)
+        : [...ids, target]
     );
   }
 
@@ -598,18 +632,45 @@ export class ProductCatalogueComponent implements OnInit {
       });
   }
 
+  private ensureSpecsAndSizesLoaded(): void {
+    if (this.activeSizes().length === 0) {
+      this.tileSizeService
+        .getAll({ status: 'active' })
+        .pipe(
+          catchError(() => of([])),
+          takeUntilDestroyed(this.destroyRef)
+        )
+        .subscribe({ next: (sizes) => this.activeSizes.set(sizes) });
+    }
+    if (this.attributeDefs().length === 0) {
+      this.loadActiveAttributeDefs();
+    }
+  }
+
   private openExistingDrawer(prod: Product, mode: 'edit' | 'view'): void {
+    this.ensureSpecsAndSizesLoaded();
     this.drawerMode.set(mode);
     this.selectedProduct.set(prod);
     this.drawerError.set(null);
+    this.selectedAttrValues.set({});
+    this.selectedSizeIds.set([]);
+    this.selectedTextureIds.set([]);
+    this.existingImages.set([]);
     this.clearPendingImages();
     this.pendingPrimaryIndex.set(0);
+
+    const matchedBrandId =
+      prod.brand_id ??
+      this.activeBrands().find(
+        (b) => b.brand_name.toLowerCase() === (prod.brand || '').toLowerCase()
+      )?.id ??
+      null;
 
     this.form.reset({
       product_code: prod.product_code,
       product_name: prod.product_name,
       category_id: prod.category_id,
-      brand_id: prod.brand_id ?? null,
+      brand_id: matchedBrandId,
       uom_id: prod.uom_id ?? null,
       description: prod.description || '',
       purchase_price: prod.purchase_price ?? 0,
@@ -629,21 +690,42 @@ export class ProductCatalogueComponent implements OnInit {
       .subscribe({
         next: (detail) => {
           this.selectedProduct.set(detail);
+          const resolvedBrandId =
+            detail.brand_id ??
+            this.activeBrands().find(
+              (b) =>
+                b.brand_name.toLowerCase() ===
+                (detail.brand || '').toLowerCase()
+            )?.id ??
+            null;
+
           this.form.patchValue({
-            brand_id: detail.brand_id ?? null,
+            product_code: detail.product_code,
+            product_name: detail.product_name,
+            category_id: detail.category_id,
+            brand_id: resolvedBrandId,
             uom_id: detail.uom_id ?? null,
+            description: detail.description || '',
             purchase_price: detail.purchase_price ?? 0,
             selling_price: detail.selling_price ?? 0,
+            status: detail.status,
           });
 
           const attrMap: Record<number, number | null> = {};
           for (const pair of detail.attribute_values ?? []) {
-            attrMap[pair.attribute_id] = pair.attribute_value_id;
+            attrMap[Number(pair.attribute_id)] = Number(pair.attribute_value_id);
           }
           this.selectedAttrValues.set(attrMap);
-          this.selectedSizeIds.set(detail.size_ids ?? []);
-          this.selectedTextureIds.set(detail.texture_ids ?? []);
+          this.selectedSizeIds.set((detail.size_ids ?? []).map(Number));
+          this.selectedTextureIds.set((detail.texture_ids ?? []).map(Number));
           this.existingImages.set(detail.images ?? []);
+        },
+        error: (err) => {
+          this.drawerError.set(
+            err?.error?.message ||
+              err?.message ||
+              'Failed to load product details.'
+          );
         },
       });
   }

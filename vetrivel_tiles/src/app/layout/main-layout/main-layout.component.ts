@@ -88,6 +88,11 @@ export class MainLayoutComponent {
           ],
         ],
       },
+      {
+        label: 'Digital Showroom',
+        icon: 'pi pi-desktop',
+        command: () => void this.router.navigate(['/showroom']),
+      },
     ];
 
     if (isAdmin) {

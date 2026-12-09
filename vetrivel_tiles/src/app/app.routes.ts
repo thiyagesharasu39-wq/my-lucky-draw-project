@@ -112,6 +112,22 @@ export const routes: Routes = [
     ],
   },
   {
+    path: 'showroom',
+    loadComponent: () =>
+      import('./features/showroom/home/showroom-home.component').then(
+        (m) => m.ShowroomHomeComponent
+      ),
+    title: 'Digital Showroom | Vetrivel Tiles',
+  },
+  {
+    path: 'showroom/product/:id',
+    loadComponent: () =>
+      import(
+        './features/showroom/product-detail/showroom-product-detail.component'
+      ).then((m) => m.ShowroomProductDetailComponent),
+    title: 'Tile Details | Vetrivel Tiles Showroom',
+  },
+  {
     path: 'login',
     redirectTo: '',
     pathMatch: 'full',
