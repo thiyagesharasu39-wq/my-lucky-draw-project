@@ -47,6 +47,36 @@ export class MainLayoutComponent {
                   command: () =>
                     void this.router.navigate(['/product-management/categories']),
                 },
+                {
+                  label: 'Tile Attributes',
+                  icon: 'pi pi-sliders-h',
+                  command: () =>
+                    void this.router.navigate(['/product-management/attributes']),
+                },
+                {
+                  label: 'Tile Sizes',
+                  icon: 'pi pi-arrows-alt',
+                  command: () =>
+                    void this.router.navigate(['/product-management/sizes']),
+                },
+                {
+                  label: 'Product Images',
+                  icon: 'pi pi-images',
+                  command: () =>
+                    void this.router.navigate(['/product-management/images']),
+                },
+                {
+                  label: 'Texture Assets',
+                  icon: 'pi pi-palette',
+                  command: () =>
+                    void this.router.navigate(['/product-management/textures']),
+                },
+                {
+                  label: 'Brands',
+                  icon: 'pi pi-bookmark',
+                  command: () =>
+                    void this.router.navigate(['/product-management/brands']),
+                },
               ],
             },
           ],

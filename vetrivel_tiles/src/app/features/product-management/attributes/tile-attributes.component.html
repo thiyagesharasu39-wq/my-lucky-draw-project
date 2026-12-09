@@ -1,0 +1,400 @@
+<div class="page-container">
+  @if (notification(); as note) {
+    <div
+      class="toast-banner"
+      [class.toast-success]="note.type === 'success'"
+      [class.toast-error]="note.type === 'error'"
+      role="status"
+    >
+      <i
+        class="pi"
+        [class.pi-check-circle]="note.type === 'success'"
+        [class.pi-exclamation-triangle]="note.type === 'error'"
+      ></i>
+      <span>{{ note.text }}</span>
+    </div>
+  }
+
+  <!-- Page Header -->
+  <header class="page-header">
+    <div>
+      <nav class="breadcrumb" aria-label="Breadcrumb">
+        <a routerLink="/dashboard">Dashboard</a>
+        <span>/</span>
+        <span>Product Management</span>
+        <span>/</span>
+        <span class="current">Tile Attributes</span>
+      </nav>
+      <h1 class="page-title">Tile Attributes</h1>
+      <p class="page-subtitle">Manage tile specifications and characteristics</p>
+    </div>
+
+    <button type="button" class="btn-primary" (click)="openCreateDrawer()">
+      <i class="pi pi-plus" aria-hidden="true"></i>
+      <span>Add Attribute</span>
+    </button>
+  </header>
+
+  <!-- Summary Cards -->
+  <section class="summary-grid" aria-label="Attribute summary">
+    <div class="summary-card">
+      <div class="summary-icon navy"><i class="pi pi-sliders-h"></i></div>
+      <div>
+        <div class="summary-label">Total Attributes</div>
+        <div class="summary-value">{{ totalCount() }}</div>
+      </div>
+    </div>
+    <div class="summary-card">
+      <div class="summary-icon green"><i class="pi pi-check-circle"></i></div>
+      <div>
+        <div class="summary-label">Active Attributes</div>
+        <div class="summary-value">{{ activeCount() }}</div>
+      </div>
+    </div>
+    <div class="summary-card">
+      <div class="summary-icon amber"><i class="pi pi-pause-circle"></i></div>
+      <div>
+        <div class="summary-label">Inactive Attributes</div>
+        <div class="summary-value">{{ inactiveCount() }}</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Search & Filters -->
+  <section class="filter-bar" aria-label="Search and filter attributes">
+    <div class="search-box">
+      <i class="pi pi-search" aria-hidden="true"></i>
+      <input
+        type="text"
+        placeholder="Search by attribute name or code..."
+        [ngModel]="searchTerm()"
+        (ngModelChange)="searchTerm.set($event)"
+      />
+    </div>
+
+    <select
+      aria-label="Filter by attribute type"
+      [ngModel]="typeFilter()"
+      (ngModelChange)="typeFilter.set($event)"
+    >
+      <option value="">All Attribute Types</option>
+      @for (type of attributeTypes(); track type) {
+        <option [value]="type">{{ type }}</option>
+      }
+    </select>
+
+    <select
+      aria-label="Filter by status"
+      [ngModel]="statusFilter()"
+      (ngModelChange)="statusFilter.set($event)"
+    >
+      <option value="">All Status</option>
+      <option value="active">Active</option>
+      <option value="inactive">Inactive</option>
+    </select>
+
+    @if (searchTerm() || typeFilter() || statusFilter()) {
+      <button type="button" class="btn-clear" (click)="clearFilters()">
+        <i class="pi pi-filter-slash" aria-hidden="true"></i>
+        <span>Clear</span>
+      </button>
+    }
+  </section>
+
+  <!-- Attribute Listing Table -->
+  <section class="table-card">
+    @if (loading()) {
+      <div class="state-box" role="status">
+        <i class="pi pi-spin pi-spinner"></i>
+        <span>Loading tile attributes...</span>
+      </div>
+    } @else if (errorMessage()) {
+      <div class="state-box state-error" role="alert">
+        <i class="pi pi-exclamation-circle"></i>
+        <span>{{ errorMessage() }}</span>
+        <button type="button" class="btn-retry" (click)="loadData()">Retry</button>
+      </div>
+    } @else if (filteredAttributes().length === 0) {
+      <div class="state-box">
+        <i class="pi pi-inbox"></i>
+        <span>No attributes match your current filters.</span>
+      </div>
+    } @else {
+      <div class="table-scroll">
+        <table class="erp-table">
+          <thead>
+            <tr>
+              <th>Attribute Code</th>
+              <th>Attribute Name</th>
+              <th>Attribute Type</th>
+              <th>Description</th>
+              <th>Status</th>
+              <th class="actions-col">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (attr of filteredAttributes(); track attr.id) {
+              <tr>
+                <td><span class="code-badge">{{ attr.attribute_code }}</span></td>
+                <td class="name-cell">
+                  <strong>{{ attr.attribute_name }}</strong>
+                  @if (attr.values_count !== undefined) {
+                    <small>{{ attr.values_count }} values</small>
+                  }
+                </td>
+                <td><span class="type-pill">{{ attr.attribute_type }}</span></td>
+                <td class="desc-cell">{{ attr.description || '—' }}</td>
+                <td>
+                  <span
+                    class="vt-status-badge"
+                    [class.vt-status-active]="attr.is_active"
+                    [class.vt-status-inactive]="!attr.is_active"
+                  >
+                    {{ attr.is_active ? 'Active' : 'Inactive' }}
+                  </span>
+                </td>
+                <td class="actions-col">
+                  <div class="vt-grid-actions">
+                    <button
+                      type="button"
+                      class="vt-action-btn vt-action-view"
+                      (click)="openViewDrawer(attr)"
+                    >
+                      <i class="pi pi-eye" aria-hidden="true"></i>
+                      <span>View</span>
+                    </button>
+                    <button
+                      type="button"
+                      class="vt-action-btn vt-action-edit"
+                      (click)="openEditDrawer(attr)"
+                    >
+                      <i class="pi pi-pencil" aria-hidden="true"></i>
+                      <span>Edit</span>
+                    </button>
+                    <button
+                      type="button"
+                      class="vt-action-btn vt-action-delete"
+                      (click)="confirmDelete(attr)"
+                    >
+                      <i class="pi pi-trash" aria-hidden="true"></i>
+                      <span>Delete</span>
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+
+  <!-- Right-Side Drawer -->
+  @if (drawerOpen()) {
+    <div class="drawer-backdrop" (click)="closeDrawer()">
+      <aside
+        class="drawer-panel"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Attribute Form"
+        (click)="$event.stopPropagation()"
+      >
+        <header class="drawer-header">
+          <div>
+            <h2>
+              @if (drawerMode() === 'create') {
+                Add Attribute
+              } @else if (drawerMode() === 'edit') {
+                Edit Attribute
+              } @else {
+                Attribute Details
+              }
+            </h2>
+            <p>Configure tile specification metadata and selectable values.</p>
+          </div>
+          <button
+            type="button"
+            class="close-btn"
+            aria-label="Close drawer"
+            (click)="closeDrawer()"
+          >
+            &times;
+          </button>
+        </header>
+
+        <form class="drawer-body" [formGroup]="form" (ngSubmit)="onSave()" novalidate>
+          @if (drawerError()) {
+            <div class="drawer-alert" role="alert">{{ drawerError() }}</div>
+          }
+
+          <div class="form-field">
+            <label for="attribute_code">Attribute Code *</label>
+            <input
+              id="attribute_code"
+              type="text"
+              formControlName="attribute_code"
+              placeholder="e.g. ATTR-007"
+            />
+            @if (form.controls.attribute_code.invalid && form.controls.attribute_code.touched) {
+              <small class="field-error">
+                Attribute code is required (letters, numbers, hyphens, underscores).
+              </small>
+            }
+          </div>
+
+          <div class="form-field">
+            <label for="attribute_name">Attribute Name *</label>
+            <input
+              id="attribute_name"
+              type="text"
+              formControlName="attribute_name"
+              placeholder="e.g. Slip Resistance"
+            />
+            @if (form.controls.attribute_name.invalid && form.controls.attribute_name.touched) {
+              <small class="field-error">Attribute name is required.</small>
+            }
+          </div>
+
+          <div class="form-field">
+            <label for="attribute_type">Attribute Type *</label>
+            <select id="attribute_type" formControlName="attribute_type">
+              <option value="" disabled>Select attribute type</option>
+              @for (type of attributeTypes(); track type) {
+                <option [value]="type">{{ type }}</option>
+              }
+              <option [value]="customTypeOption">+ Add New Type</option>
+            </select>
+          </div>
+
+          @if (isCustomTypeSelected && drawerMode() !== 'view') {
+            <div class="form-field">
+              <label for="custom_type">New Attribute Type *</label>
+              <input
+                id="custom_type"
+                type="text"
+                formControlName="custom_type"
+                placeholder="e.g. Slip Rating"
+              />
+            </div>
+          }
+
+          <div class="form-field">
+            <label for="description">Description</label>
+            <textarea
+              id="description"
+              rows="3"
+              formControlName="description"
+              placeholder="Describe how this specification is used..."
+            ></textarea>
+          </div>
+
+          <label class="toggle-field" for="is_active">
+            <input id="is_active" type="checkbox" formControlName="is_active" />
+            <span>Active</span>
+          </label>
+
+          <!-- Dynamic Attribute Values Section -->
+          @if (drawerMode() !== 'create' && selectedAttribute()) {
+            <div class="values-section">
+              <div class="values-header">
+                <h3>Attribute Values</h3>
+                <span>{{ attributeValues().length }} configured</span>
+              </div>
+
+              @if (valueError()) {
+                <div class="drawer-alert" role="alert">{{ valueError() }}</div>
+              }
+
+              @if (drawerMode() === 'edit') {
+                <div class="add-value-row">
+                  <input
+                    type="text"
+                    placeholder="Add value (e.g. Porcelain, 10mm)..."
+                    [ngModel]="newValueLabel()"
+                    (ngModelChange)="newValueLabel.set($event)"
+                    [ngModelOptions]="{ standalone: true }"
+                  />
+                  <button
+                    type="button"
+                    class="btn-add-val"
+                    [disabled]="!newValueLabel().trim() || valueSaving()"
+                    (click)="onAddValue()"
+                  >
+                    {{ valueSaving() ? 'Adding...' : 'Add' }}
+                  </button>
+                </div>
+              }
+
+              @if (valuesLoading()) {
+                <p class="muted-note">Loading values...</p>
+              } @else if (attributeValues().length === 0) {
+                <p class="muted-note">No values added for this attribute yet.</p>
+              } @else {
+                <ul class="values-list">
+                  @for (val of attributeValues(); track val.id) {
+                    <li>
+                      <div>
+                        <strong>{{ val.value_label }}</strong>
+                        <small>{{ val.value_code }}</small>
+                      </div>
+                      <div class="val-actions">
+                        <button
+                          type="button"
+                          class="status-chip"
+                          [class.active]="val.is_active"
+                          [disabled]="drawerMode() === 'view'"
+                          (click)="onToggleValue(val)"
+                        >
+                          {{ val.is_active ? 'Active' : 'Inactive' }}
+                        </button>
+                        @if (drawerMode() === 'edit') {
+                          <button
+                            type="button"
+                            class="val-del-btn"
+                            title="Remove value"
+                            (click)="onDeleteValue(val)"
+                          >
+                            <i class="pi pi-trash"></i>
+                          </button>
+                        }
+                      </div>
+                    </li>
+                  }
+                </ul>
+              }
+            </div>
+          }
+
+          <footer class="drawer-footer">
+            <button type="button" class="btn-secondary" (click)="closeDrawer()">
+              {{ drawerMode() === 'view' ? 'Close' : 'Cancel' }}
+            </button>
+            @if (drawerMode() !== 'view') {
+              <button
+                type="submit"
+                class="btn-primary"
+                [disabled]="form.invalid || saving()"
+              >
+                {{ saving() ? 'Saving...' : 'Save Attribute' }}
+              </button>
+            }
+          </footer>
+        </form>
+      </aside>
+    </div>
+  }
+
+  <app-confirm-dialog
+    [open]="deleteDialogOpen()"
+    title="Delete Attribute"
+    [message]="
+      attributeToDelete()
+        ? 'Delete attribute &quot;' + attributeToDelete()!.attribute_name + '&quot; and its values? This action cannot be undone.'
+        : 'Are you sure you want to delete this attribute?'
+    "
+    [loading]="deleting()"
+    [errorMessage]="deleteError()"
+    (cancelled)="cancelDelete()"
+    (confirmed)="executeDelete()"
+  />
+</div>

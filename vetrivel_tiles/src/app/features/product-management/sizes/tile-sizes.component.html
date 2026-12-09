@@ -1,0 +1,336 @@
+<div class="page-container">
+  @if (notification(); as note) {
+    <div
+      class="toast-banner"
+      [class.toast-success]="note.type === 'success'"
+      [class.toast-error]="note.type === 'error'"
+      role="status"
+    >
+      <i
+        class="pi"
+        [class.pi-check-circle]="note.type === 'success'"
+        [class.pi-exclamation-triangle]="note.type === 'error'"
+      ></i>
+      <span>{{ note.text }}</span>
+    </div>
+  }
+
+  <header class="page-header">
+    <div>
+      <nav class="breadcrumb" aria-label="Breadcrumb">
+        <a routerLink="/dashboard">Dashboard</a>
+        <span>/</span>
+        <span>Product Management</span>
+        <span>/</span>
+        <span class="current">Tile Sizes</span>
+      </nav>
+      <h1 class="page-title">Tile Sizes</h1>
+      <p class="page-subtitle">Manage standard tile dimensions and measurement units</p>
+    </div>
+
+    <button type="button" class="btn-primary" (click)="openCreateDrawer()">
+      <i class="pi pi-plus" aria-hidden="true"></i>
+      <span>Add Size</span>
+    </button>
+  </header>
+
+  <section class="summary-grid" aria-label="Tile size summary">
+    <div class="summary-card">
+      <div class="summary-icon navy"><i class="pi pi-arrows-alt"></i></div>
+      <div>
+        <div class="summary-label">Total Sizes</div>
+        <div class="summary-value">{{ totalCount() }}</div>
+      </div>
+    </div>
+    <div class="summary-card">
+      <div class="summary-icon green"><i class="pi pi-check-circle"></i></div>
+      <div>
+        <div class="summary-label">Active Sizes</div>
+        <div class="summary-value">{{ activeCount() }}</div>
+      </div>
+    </div>
+    <div class="summary-card">
+      <div class="summary-icon amber"><i class="pi pi-pause-circle"></i></div>
+      <div>
+        <div class="summary-label">Inactive Sizes</div>
+        <div class="summary-value">{{ inactiveCount() }}</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="filter-bar" aria-label="Search and filter tile sizes">
+    <div class="search-box">
+      <i class="pi pi-search" aria-hidden="true"></i>
+      <input
+        type="text"
+        placeholder="Search by size name or code..."
+        [ngModel]="searchTerm()"
+        (ngModelChange)="searchTerm.set($event)"
+      />
+    </div>
+
+    <select
+      aria-label="Filter by unit"
+      [ngModel]="unitFilter()"
+      (ngModelChange)="unitFilter.set($event)"
+    >
+      <option value="">All Units</option>
+      @for (unit of units; track unit) {
+        <option [value]="unit">{{ unit }}</option>
+      }
+    </select>
+
+    <select
+      aria-label="Filter by status"
+      [ngModel]="statusFilter()"
+      (ngModelChange)="statusFilter.set($event)"
+    >
+      <option value="">All Status</option>
+      <option value="active">Active</option>
+      <option value="inactive">Inactive</option>
+    </select>
+
+    @if (searchTerm() || statusFilter() || unitFilter()) {
+      <button type="button" class="btn-clear" (click)="clearFilters()">
+        <i class="pi pi-filter-slash" aria-hidden="true"></i>
+        <span>Clear</span>
+      </button>
+    }
+  </section>
+
+  <section class="table-card">
+    @if (loading()) {
+      <div class="state-box" role="status">
+        <i class="pi pi-spin pi-spinner"></i>
+        <span>Loading tile sizes...</span>
+      </div>
+    } @else if (errorMessage()) {
+      <div class="state-box state-error" role="alert">
+        <i class="pi pi-exclamation-circle"></i>
+        <span>{{ errorMessage() }}</span>
+        <button type="button" class="btn-retry" (click)="loadSizes()">Retry</button>
+      </div>
+    } @else if (filteredSizes().length === 0) {
+      <div class="state-box">
+        <i class="pi pi-inbox"></i>
+        <span>No tile sizes found.</span>
+      </div>
+    } @else {
+      <div class="table-scroll">
+        <table class="erp-table">
+          <thead>
+            <tr>
+              <th>Size Code</th>
+              <th>Size Name</th>
+              <th>Length</th>
+              <th>Width</th>
+              <th>Unit</th>
+              <th>Status</th>
+              <th class="actions-col">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of filteredSizes(); track item.id) {
+              <tr>
+                <td><span class="code-badge">{{ item.size_code }}</span></td>
+                <td><strong>{{ item.size_name }}</strong></td>
+                <td>{{ item.length | number: '1.0-2' }}</td>
+                <td>{{ item.width | number: '1.0-2' }}</td>
+                <td><span class="unit-pill">{{ item.measurement_unit }}</span></td>
+                <td>
+                  <span
+                    class="vt-status-badge"
+                    [class.vt-status-active]="item.is_active"
+                    [class.vt-status-inactive]="!item.is_active"
+                  >
+                    {{ item.is_active ? 'Active' : 'Inactive' }}
+                  </span>
+                </td>
+                <td class="actions-col">
+                  <div class="vt-grid-actions">
+                    <button
+                      type="button"
+                      class="vt-action-btn vt-action-view"
+                      (click)="openViewDrawer(item)"
+                    >
+                      <i class="pi pi-eye" aria-hidden="true"></i>
+                      <span>View</span>
+                    </button>
+                    <button
+                      type="button"
+                      class="vt-action-btn vt-action-edit"
+                      (click)="openEditDrawer(item)"
+                    >
+                      <i class="pi pi-pencil" aria-hidden="true"></i>
+                      <span>Edit</span>
+                    </button>
+                    <button
+                      type="button"
+                      class="vt-action-btn vt-action-delete"
+                      (click)="confirmDelete(item)"
+                    >
+                      <i class="pi pi-trash" aria-hidden="true"></i>
+                      <span>Delete</span>
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+
+  @if (drawerOpen()) {
+    <div class="drawer-backdrop" (click)="closeDrawer()">
+      <aside
+        class="drawer-panel"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Tile Size Form"
+        (click)="$event.stopPropagation()"
+      >
+        <header class="drawer-header">
+          <div>
+            <h2>
+              @if (drawerMode() === 'create') {
+                Add Tile Size
+              } @else if (drawerMode() === 'edit') {
+                Edit Tile Size
+              } @else {
+                Tile Size Details
+              }
+            </h2>
+            <p>Define tile dimensions in MM or CM.</p>
+          </div>
+          <button
+            type="button"
+            class="close-btn"
+            aria-label="Close drawer"
+            (click)="closeDrawer()"
+          >
+            &times;
+          </button>
+        </header>
+
+        <form class="drawer-body" [formGroup]="form" (ngSubmit)="onSave()" novalidate>
+          @if (drawerError()) {
+            <div class="drawer-alert" role="alert">{{ drawerError() }}</div>
+          }
+
+          <div class="form-field">
+            <label for="size_code">Size Code *</label>
+            <input
+              id="size_code"
+              type="text"
+              formControlName="size_code"
+              placeholder="e.g. SIZE-001"
+            />
+            @if (form.controls.size_code.invalid && form.controls.size_code.touched) {
+              <small class="field-error">
+                Size code is required (letters, numbers, hyphens, underscores).
+              </small>
+            }
+          </div>
+
+          <div class="form-field">
+            <label for="size_name">Size Name *</label>
+            <input
+              id="size_name"
+              type="text"
+              formControlName="size_name"
+              placeholder="e.g. 600 x 600 mm"
+            />
+            @if (form.controls.size_name.invalid && form.controls.size_name.touched) {
+              <small class="field-error">Size name is required.</small>
+            }
+          </div>
+
+          <div class="dimensions-row">
+            <div class="form-field">
+              <label for="length">Length *</label>
+              <input
+                id="length"
+                type="number"
+                step="0.01"
+                min="0.01"
+                formControlName="length"
+              />
+              @if (form.controls.length.invalid && form.controls.length.touched) {
+                <small class="field-error">Length must be &gt; 0.</small>
+              }
+            </div>
+
+            <div class="form-field">
+              <label for="width">Width *</label>
+              <input
+                id="width"
+                type="number"
+                step="0.01"
+                min="0.01"
+                formControlName="width"
+              />
+              @if (form.controls.width.invalid && form.controls.width.touched) {
+                <small class="field-error">Width must be &gt; 0.</small>
+              }
+            </div>
+          </div>
+
+          <div class="form-field">
+            <label for="measurement_unit">Measurement Unit *</label>
+            <select id="measurement_unit" formControlName="measurement_unit">
+              @for (unit of units; track unit) {
+                <option [value]="unit">{{ unit }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="form-field">
+            <label for="description">Description</label>
+            <textarea
+              id="description"
+              rows="3"
+              formControlName="description"
+              placeholder="Optional usage notes (e.g. Standard floor tile format)"
+            ></textarea>
+          </div>
+
+          <label class="toggle-field" for="is_active">
+            <input id="is_active" type="checkbox" formControlName="is_active" />
+            <span>Active</span>
+          </label>
+
+          <footer class="drawer-footer">
+            <button type="button" class="btn-secondary" (click)="closeDrawer()">
+              {{ drawerMode() === 'view' ? 'Close' : 'Cancel' }}
+            </button>
+            @if (drawerMode() !== 'view') {
+              <button
+                type="submit"
+                class="btn-primary"
+                [disabled]="form.invalid || saving()"
+              >
+                {{ saving() ? 'Saving...' : 'Save Size' }}
+              </button>
+            }
+          </footer>
+        </form>
+      </aside>
+    </div>
+  }
+
+  <app-confirm-dialog
+    [open]="deleteDialogOpen()"
+    title="Delete Tile Size"
+    [message]="
+      sizeToDelete()
+        ? 'Delete tile size &quot;' + sizeToDelete()!.size_name + '&quot;? This action cannot be undone.'
+        : 'Are you sure you want to delete this tile size?'
+    "
+    [loading]="deleting()"
+    [errorMessage]="deleteError()"
+    (cancelled)="cancelDelete()"
+    (confirmed)="executeDelete()"
+  />
+</div>

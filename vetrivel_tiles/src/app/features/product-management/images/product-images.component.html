@@ -1,0 +1,353 @@
+<div class="page-container">
+  @if (notification(); as note) {
+    <div
+      class="toast-banner"
+      [class.toast-success]="note.type === 'success'"
+      [class.toast-error]="note.type === 'error'"
+      role="status"
+    >
+      <i
+        class="pi"
+        [class.pi-check-circle]="note.type === 'success'"
+        [class.pi-exclamation-triangle]="note.type === 'error'"
+      ></i>
+      <span>{{ note.text }}</span>
+    </div>
+  }
+
+  <header class="page-header">
+    <div>
+      <nav class="breadcrumb" aria-label="Breadcrumb">
+        <a routerLink="/dashboard">Dashboard</a>
+        <span>/</span>
+        <span>Product Management</span>
+        <span>/</span>
+        <span class="current">Product Images</span>
+      </nav>
+      <h1 class="page-title">Product Images</h1>
+      <p class="page-subtitle">Upload, preview, reorder, and assign primary tile product photos</p>
+    </div>
+
+    <button type="button" class="btn-primary" (click)="openUploadDrawer()">
+      <i class="pi pi-upload" aria-hidden="true"></i>
+      <span>Upload Images</span>
+    </button>
+  </header>
+
+  <section class="summary-grid" aria-label="Product images summary">
+    <div class="summary-card">
+      <div class="summary-icon navy"><i class="pi pi-images"></i></div>
+      <div>
+        <div class="summary-label">Total Images</div>
+        <div class="summary-value">{{ totalCount() }}</div>
+      </div>
+    </div>
+    <div class="summary-card">
+      <div class="summary-icon amber"><i class="pi pi-star-fill"></i></div>
+      <div>
+        <div class="summary-label">Primary Images</div>
+        <div class="summary-value">{{ primaryCount() }}</div>
+      </div>
+    </div>
+    <div class="summary-card">
+      <div class="summary-icon green"><i class="pi pi-check-circle"></i></div>
+      <div>
+        <div class="summary-label">Active Images</div>
+        <div class="summary-value">{{ activeCount() }}</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="filter-bar" aria-label="Search and filter product images">
+    <div class="search-box">
+      <i class="pi pi-search" aria-hidden="true"></i>
+      <input
+        type="text"
+        placeholder="Search by image name or product..."
+        [ngModel]="searchTerm()"
+        (ngModelChange)="searchTerm.set($event)"
+      />
+    </div>
+
+    <select
+      aria-label="Filter by product"
+      [ngModel]="productFilter()"
+      (ngModelChange)="productFilter.set($event)"
+    >
+      <option value="">All Products</option>
+      @for (prod of products(); track prod.id) {
+        <option [value]="prod.id">{{ prod.product_code }} — {{ prod.product_name }}</option>
+      }
+    </select>
+
+    <select
+      aria-label="Filter by status"
+      [ngModel]="statusFilter()"
+      (ngModelChange)="statusFilter.set($event)"
+    >
+      <option value="">All Status</option>
+      <option value="active">Active</option>
+      <option value="inactive">Inactive</option>
+    </select>
+
+    @if (searchTerm() || productFilter() || statusFilter()) {
+      <button type="button" class="btn-clear" (click)="clearFilters()">
+        <i class="pi pi-filter-slash" aria-hidden="true"></i>
+        <span>Clear</span>
+      </button>
+    }
+  </section>
+
+  @if (loading()) {
+    <div class="state-card" role="status">
+      <i class="pi pi-spin pi-spinner"></i>
+      <span>Loading product images...</span>
+    </div>
+  } @else if (errorMessage()) {
+    <div class="state-card state-error" role="alert">
+      <i class="pi pi-exclamation-circle"></i>
+      <span>{{ errorMessage() }}</span>
+      <button type="button" class="btn-secondary" (click)="loadImages()">Retry</button>
+    </div>
+  } @else if (filteredImages().length === 0) {
+    <div class="state-card">
+      <i class="pi pi-images"></i>
+      <span>No product images found. Click "Upload Images" to add tile photos.</span>
+    </div>
+  } @else {
+    <section class="gallery-grid" aria-label="Product image gallery">
+      @for (img of filteredImages(); track img.id) {
+        <article class="image-card" [class.is-primary]="img.is_primary">
+          <div class="thumb-wrap" (click)="openPreview(img)">
+            <img
+              [src]="getImageUrl(img.image_path)"
+              [alt]="img.image_name"
+              loading="lazy"
+            />
+            @if (img.is_primary) {
+              <span class="primary-badge">
+                <i class="pi pi-star-fill"></i> Main Image
+              </span>
+            }
+            <span class="order-badge">#{{ img.display_order + 1 }}</span>
+          </div>
+
+          <div class="card-body">
+            <div class="card-title-row">
+              <h3 [title]="img.image_name">{{ img.image_name }}</h3>
+              <span
+                class="vt-status-badge"
+                [class.vt-status-active]="img.is_active"
+                [class.vt-status-inactive]="!img.is_active"
+              >
+                {{ img.is_active ? 'Active' : 'Inactive' }}
+              </span>
+            </div>
+            <p class="product-meta">
+              {{ img.product_code }} &bull; {{ img.product_name }}
+            </p>
+
+            <div class="card-actions">
+              <button
+                type="button"
+                class="vt-action-btn vt-action-view"
+                title="Preview"
+                (click)="openPreview(img)"
+              >
+                <i class="pi pi-eye"></i>
+              </button>
+              @if (!img.is_primary) {
+                <button
+                  type="button"
+                  class="vt-action-btn vt-action-edit"
+                  title="Set as Primary Image"
+                  (click)="onSetPrimary(img)"
+                >
+                  <i class="pi pi-star"></i>
+                  <span>Primary</span>
+                </button>
+              }
+              <button
+                type="button"
+                class="vt-action-btn vt-action-view"
+                title="Move Earlier"
+                (click)="moveImage(img, -1)"
+              >
+                <i class="pi pi-arrow-left"></i>
+              </button>
+              <button
+                type="button"
+                class="vt-action-btn vt-action-view"
+                title="Move Later"
+                (click)="moveImage(img, 1)"
+              >
+                <i class="pi pi-arrow-right"></i>
+              </button>
+              <button
+                type="button"
+                class="vt-action-btn vt-action-edit"
+                title="Edit"
+                (click)="openEditDrawer(img)"
+              >
+                <i class="pi pi-pencil"></i>
+              </button>
+              <button
+                type="button"
+                class="vt-action-btn vt-action-delete"
+                title="Delete"
+                (click)="confirmDelete(img)"
+              >
+                <i class="pi pi-trash"></i>
+              </button>
+            </div>
+          </div>
+        </article>
+      }
+    </section>
+  }
+
+  <!-- Upload Images Drawer -->
+  @if (uploadDrawerOpen()) {
+    <div class="drawer-backdrop" (click)="closeUploadDrawer()">
+      <aside class="drawer-panel" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+        <header class="drawer-header">
+          <div>
+            <h2>Upload Product Images</h2>
+            <p>Allowed formats: JPG, JPEG, PNG, WEBP (max 5 MB each).</p>
+          </div>
+          <button type="button" class="close-btn" (click)="closeUploadDrawer()">&times;</button>
+        </header>
+
+        <div class="drawer-body">
+          @if (uploadError()) {
+            <div class="drawer-alert" role="alert">{{ uploadError() }}</div>
+          }
+
+          <div class="form-field">
+            <label for="upload_product">Select Product *</label>
+            <select
+              id="upload_product"
+              [ngModel]="uploadProductId()"
+              (ngModelChange)="uploadProductId.set(+$event || null)"
+            >
+              <option [ngValue]="null" disabled>Select a product</option>
+              @for (prod of products(); track prod.id) {
+                <option [ngValue]="prod.id">{{ prod.product_code }} — {{ prod.product_name }}</option>
+              }
+            </select>
+          </div>
+
+          <label class="dropzone" for="image_file_input">
+            <i class="pi pi-cloud-upload"></i>
+            <strong>Click to choose tile images</strong>
+            <span>Multiple files supported (.jpg, .jpeg, .png, .webp)</span>
+            <input
+              id="image_file_input"
+              type="file"
+              multiple
+              accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+              (change)="onFilesSelected($event)"
+            />
+          </label>
+
+          @if (pendingFiles().length > 0) {
+            <div class="pending-list">
+              @for (item of pendingFiles(); track item.previewUrl; let i = $index) {
+                <div class="pending-item">
+                  <img [src]="item.previewUrl" [alt]="item.file.name" />
+                  <div class="pending-info">
+                    <strong>{{ item.file.name }}</strong>
+                    <small>{{ item.sizeLabel }}</small>
+                  </div>
+                  <button type="button" class="remove-btn" (click)="removePendingFile(i)">&times;</button>
+                </div>
+              }
+            </div>
+          }
+
+          <footer class="drawer-footer">
+            <button type="button" class="btn-secondary" (click)="closeUploadDrawer()">Cancel</button>
+            <button
+              type="button"
+              class="btn-primary"
+              [disabled]="uploading() || pendingFiles().length === 0 || !uploadProductId()"
+              (click)="submitUpload()"
+            >
+              {{ uploading() ? 'Uploading...' : 'Upload Selected' }}
+            </button>
+          </footer>
+        </div>
+      </aside>
+    </div>
+  }
+
+  <!-- Edit Image Drawer -->
+  @if (editDrawerOpen()) {
+    <div class="drawer-backdrop" (click)="closeEditDrawer()">
+      <aside class="drawer-panel" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+        <header class="drawer-header">
+          <div>
+            <h2>Edit Image Details</h2>
+            <p>Update image label, display order, or visibility.</p>
+          </div>
+          <button type="button" class="close-btn" (click)="closeEditDrawer()">&times;</button>
+        </header>
+
+        <form class="drawer-body" [formGroup]="editForm" (ngSubmit)="saveEdit()">
+          @if (editError()) {
+            <div class="drawer-alert" role="alert">{{ editError() }}</div>
+          }
+
+          <div class="form-field">
+            <label for="edit_image_name">Image Name *</label>
+            <input id="edit_image_name" type="text" formControlName="image_name" />
+          </div>
+
+          <div class="form-field">
+            <label for="edit_display_order">Display Order *</label>
+            <input id="edit_display_order" type="number" min="0" formControlName="display_order" />
+          </div>
+
+          <label class="toggle-field" for="edit_is_active">
+            <input id="edit_is_active" type="checkbox" formControlName="is_active" />
+            <span>Active</span>
+          </label>
+
+          <footer class="drawer-footer">
+            <button type="button" class="btn-secondary" (click)="closeEditDrawer()">Cancel</button>
+            <button type="submit" class="btn-primary" [disabled]="editForm.invalid || editSaving()">
+              {{ editSaving() ? 'Saving...' : 'Save Changes' }}
+            </button>
+          </footer>
+        </form>
+      </aside>
+    </div>
+  }
+
+  <!-- Lightbox Preview -->
+  @if (previewImage(); as img) {
+    <div class="preview-backdrop" (click)="closePreview()">
+      <div class="preview-dialog" (click)="$event.stopPropagation()">
+        <header>
+          <strong>{{ img.image_name }}</strong>
+          <button type="button" class="close-btn" (click)="closePreview()">&times;</button>
+        </header>
+        <img [src]="getImageUrl(img.image_path)" [alt]="img.image_name" />
+      </div>
+    </div>
+  }
+
+  <app-confirm-dialog
+    [open]="deleteDialogOpen()"
+    title="Delete Product Image"
+    [message]="
+      imageToDelete()
+        ? 'Delete image &quot;' + imageToDelete()!.image_name + '&quot;? The file will be removed from storage.'
+        : 'Are you sure you want to delete this image?'
+    "
+    [loading]="deleting()"
+    [errorMessage]="deleteError()"
+    (cancelled)="cancelDelete()"
+    (confirmed)="executeDelete()"
+  />
+</div>

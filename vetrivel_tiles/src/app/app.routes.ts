@@ -44,6 +44,46 @@ export const routes: Routes = [
         title: 'Product Catalogue | Vetrivel Tiles',
       },
       {
+        path: 'product-management/attributes',
+        loadComponent: () =>
+          import(
+            './features/product-management/attributes/tile-attributes.component'
+          ).then((m) => m.TileAttributesComponent),
+        title: 'Tile Attributes | Vetrivel Tiles',
+      },
+      {
+        path: 'product-management/sizes',
+        loadComponent: () =>
+          import('./features/product-management/sizes/tile-sizes.component').then(
+            (m) => m.TileSizesComponent
+          ),
+        title: 'Tile Sizes | Vetrivel Tiles',
+      },
+      {
+        path: 'product-management/images',
+        loadComponent: () =>
+          import(
+            './features/product-management/images/product-images.component'
+          ).then((m) => m.ProductImagesComponent),
+        title: 'Product Images | Vetrivel Tiles',
+      },
+      {
+        path: 'product-management/textures',
+        loadComponent: () =>
+          import(
+            './features/product-management/textures/texture-assets.component'
+          ).then((m) => m.TextureAssetsComponent),
+        title: 'Texture Assets | Vetrivel Tiles',
+      },
+      {
+        path: 'product-management/brands',
+        loadComponent: () =>
+          import('./features/product-management/brands/brands.component').then(
+            (m) => m.BrandsComponent
+          ),
+        title: 'Brand Management | Vetrivel Tiles',
+      },
+      {
         path: 'admin/roles',
         canActivate: [adminGuard],
         loadComponent: () =>

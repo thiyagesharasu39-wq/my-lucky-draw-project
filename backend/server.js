@@ -2,12 +2,18 @@ require('dotenv').config();
 
 const express = require('express');
 const cors = require('cors');
+const path = require('node:path');
 const { pool, verifyDatabaseConnection } = require('./config/db');
 const authRoutes = require('./routes/authRoutes');
 const rolesRoutes = require('./routes/rolesRoutes');
 const usersRoutes = require('./routes/usersRoutes');
 const productCategoryRoutes = require('./routes/productCategoryRoutes');
 const productRoutes = require('./routes/productRoutes');
+const attributeRoutes = require('./routes/attributeRoutes');
+const tileSizeRoutes = require('./routes/tileSizeRoutes');
+const productImageRoutes = require('./routes/productImageRoutes');
+const textureAssetRoutes = require('./routes/textureAssetRoutes');
+const brandRoutes = require('./routes/brandRoutes');
 
 const app = express();
 const PORT = Number(process.env.PORT) || 5000;
@@ -35,6 +41,7 @@ app.use(
 );
 
 app.use(express.json({ limit: '10kb' }));
+app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
 app.get('/api/health', async (_req, res) => {
   try {
@@ -59,6 +66,11 @@ app.use('/api/roles', rolesRoutes);
 app.use('/api/users', usersRoutes);
 app.use('/api/product_categories', productCategoryRoutes);
 app.use('/api/products', productRoutes);
+app.use('/api/attributes', attributeRoutes);
+app.use('/api/tile-sizes', tileSizeRoutes);
+app.use('/api/product-images', productImageRoutes);
+app.use('/api/texture-assets', textureAssetRoutes);
+app.use('/api/brands', brandRoutes);
 
 app.use((_req, res) => {
   res.status(404).json({

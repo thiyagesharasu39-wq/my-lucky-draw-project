@@ -1,0 +1,320 @@
+<div class="page-container">
+  @if (notification(); as note) {
+    <div
+      class="toast-banner"
+      [class.toast-success]="note.type === 'success'"
+      [class.toast-error]="note.type === 'error'"
+      role="status"
+    >
+      <i
+        class="pi"
+        [class.pi-check-circle]="note.type === 'success'"
+        [class.pi-exclamation-triangle]="note.type === 'error'"
+      ></i>
+      <span>{{ note.text }}</span>
+    </div>
+  }
+
+  <header class="page-header">
+    <div>
+      <nav class="breadcrumb" aria-label="Breadcrumb">
+        <a routerLink="/dashboard">Dashboard</a>
+        <span>/</span>
+        <span>Product Management</span>
+        <span>/</span>
+        <span class="current">Brands</span>
+      </nav>
+      <h1 class="page-title">Brand Management</h1>
+      <p class="page-subtitle">Manage tile and sanitary ware manufacturer brands and logos</p>
+    </div>
+
+    <button type="button" class="btn-primary" (click)="openCreateDrawer()">
+      <i class="pi pi-plus" aria-hidden="true"></i>
+      <span>Add Brand</span>
+    </button>
+  </header>
+
+  <section class="summary-grid" aria-label="Brands summary">
+    <div class="summary-card">
+      <div class="summary-icon navy"><i class="pi pi-bookmark"></i></div>
+      <div>
+        <div class="summary-label">Total Brands</div>
+        <div class="summary-value">{{ totalCount() }}</div>
+      </div>
+    </div>
+    <div class="summary-card">
+      <div class="summary-icon green"><i class="pi pi-check-circle"></i></div>
+      <div>
+        <div class="summary-label">Active Brands</div>
+        <div class="summary-value">{{ activeCount() }}</div>
+      </div>
+    </div>
+    <div class="summary-card">
+      <div class="summary-icon amber"><i class="pi pi-pause-circle"></i></div>
+      <div>
+        <div class="summary-label">Inactive Brands</div>
+        <div class="summary-value">{{ inactiveCount() }}</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="filter-bar" aria-label="Search and filter brands">
+    <div class="search-box">
+      <i class="pi pi-search" aria-hidden="true"></i>
+      <input
+        type="text"
+        placeholder="Search by brand name or code..."
+        [ngModel]="searchTerm()"
+        (ngModelChange)="onSearchChange($event)"
+      />
+    </div>
+
+    <select
+      aria-label="Filter by status"
+      [ngModel]="statusFilter()"
+      (ngModelChange)="onStatusChange($event)"
+    >
+      <option value="">All Status</option>
+      <option value="active">Active</option>
+      <option value="inactive">Inactive</option>
+    </select>
+
+    @if (searchTerm() || statusFilter()) {
+      <button type="button" class="btn-clear" (click)="clearFilters()">
+        <i class="pi pi-filter-slash" aria-hidden="true"></i>
+        <span>Clear</span>
+      </button>
+    }
+  </section>
+
+  <section class="table-card">
+    @if (loading()) {
+      <div class="state-box" role="status">
+        <i class="pi pi-spin pi-spinner"></i>
+        <span>Loading brands...</span>
+      </div>
+    } @else if (errorMessage()) {
+      <div class="state-box state-error" role="alert">
+        <i class="pi pi-exclamation-circle"></i>
+        <span>{{ errorMessage() }}</span>
+        <button type="button" class="btn-secondary" (click)="loadBrands()">Retry</button>
+      </div>
+    } @else if (filteredBrands().length === 0) {
+      <div class="state-box">
+        <i class="pi pi-bookmark"></i>
+        <span>No brands found. Click "Add Brand" to register a brand.</span>
+      </div>
+    } @else {
+      <div class="table-scroll">
+        <table class="erp-table">
+          <thead>
+            <tr>
+              <th>Logo</th>
+              <th>Brand Code</th>
+              <th>Brand Name</th>
+              <th>Description</th>
+              <th>Status</th>
+              <th class="actions-col">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of paginatedBrands(); track item.id) {
+              <tr>
+                <td>
+                  @if (item.brand_logo_path) {
+                    <div class="logo-thumb">
+                      <img
+                        [src]="getLogoUrl(item.brand_logo_path)"
+                        [alt]="item.brand_name"
+                        loading="lazy"
+                      />
+                    </div>
+                  } @else {
+                    <div class="logo-fallback">
+                      {{ item.brand_name.charAt(0).toUpperCase() }}
+                    </div>
+                  }
+                </td>
+                <td><span class="code-badge">{{ item.brand_code }}</span></td>
+                <td><strong>{{ item.brand_name }}</strong></td>
+                <td class="desc-cell">{{ item.description || '—' }}</td>
+                <td>
+                  <span
+                    class="vt-status-badge"
+                    [class.vt-status-active]="item.is_active"
+                    [class.vt-status-inactive]="!item.is_active"
+                  >
+                    {{ item.is_active ? 'Active' : 'Inactive' }}
+                  </span>
+                </td>
+                <td class="actions-col">
+                  <div class="vt-grid-actions">
+                    <button
+                      type="button"
+                      class="vt-action-btn vt-action-view"
+                      (click)="openViewDrawer(item)"
+                    >
+                      <i class="pi pi-eye" aria-hidden="true"></i>
+                      <span>View</span>
+                    </button>
+                    <button
+                      type="button"
+                      class="vt-action-btn vt-action-edit"
+                      (click)="openEditDrawer(item)"
+                    >
+                      <i class="pi pi-pencil" aria-hidden="true"></i>
+                      <span>Edit</span>
+                    </button>
+                    <button
+                      type="button"
+                      class="vt-action-btn vt-action-delete"
+                      (click)="confirmDelete(item)"
+                    >
+                      <i class="pi pi-trash" aria-hidden="true"></i>
+                      <span>Delete</span>
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <div class="pagination-bar">
+        <span class="page-info">
+          Showing {{ paginatedBrands().length }} of {{ filteredBrands().length }} brands
+          (Page {{ currentPage() }} of {{ totalPages() }})
+        </span>
+        <div class="page-controls">
+          <select
+            aria-label="Rows per page"
+            [ngModel]="pageSize()"
+            (ngModelChange)="onPageSizeChange($event)"
+          >
+            <option [ngValue]="10">10 / page</option>
+            <option [ngValue]="25">25 / page</option>
+          </select>
+          <button
+            type="button"
+            class="btn-page"
+            [disabled]="currentPage() <= 1"
+            (click)="goToPage(currentPage() - 1)"
+          >
+            Prev
+          </button>
+          <button
+            type="button"
+            class="btn-page"
+            [disabled]="currentPage() >= totalPages()"
+            (click)="goToPage(currentPage() + 1)"
+          >
+            Next
+          </button>
+        </div>
+      </div>
+    }
+  </section>
+
+  @if (drawerOpen()) {
+    <div class="drawer-backdrop" (click)="closeDrawer()">
+      <aside class="drawer-panel" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+        <header class="drawer-header">
+          <div>
+            <h2>
+              @if (drawerMode() === 'create') {
+                Add Brand
+              } @else if (drawerMode() === 'edit') {
+                Edit Brand
+              } @else {
+                Brand Details
+              }
+            </h2>
+            <p>Configure brand identity, logo, and active status.</p>
+          </div>
+          <button type="button" class="close-btn" (click)="closeDrawer()">&times;</button>
+        </header>
+
+        <form class="drawer-body" [formGroup]="form" (ngSubmit)="onSave()" novalidate>
+          @if (drawerError()) {
+            <div class="drawer-alert" role="alert">{{ drawerError() }}</div>
+          }
+
+          <div class="form-field">
+            <label for="brand_code">Brand Code *</label>
+            <input id="brand_code" type="text" formControlName="brand_code" placeholder="e.g. BRD-001" />
+            @if (form.controls.brand_code.invalid && form.controls.brand_code.touched) {
+              <small class="field-error">Brand code is required (letters, numbers, hyphens, underscores).</small>
+            }
+          </div>
+
+          <div class="form-field">
+            <label for="brand_name">Brand Name *</label>
+            <input id="brand_name" type="text" formControlName="brand_name" placeholder="e.g. Vetrivel" />
+            @if (form.controls.brand_name.invalid && form.controls.brand_name.touched) {
+              <small class="field-error">Brand name is required.</small>
+            }
+          </div>
+
+          @if (localPreviewUrl() || selectedBrand()?.brand_logo_path) {
+            <div class="logo-preview-box">
+              <img
+                [src]="localPreviewUrl() || getLogoUrl(selectedBrand()!.brand_logo_path)"
+                alt="Brand logo preview"
+              />
+            </div>
+          }
+
+          @if (drawerMode() !== 'view') {
+            <label class="dropzone" for="brand_logo_input">
+              <i class="pi pi-cloud-upload"></i>
+              <strong>{{ selectedFile() ? selectedFile()!.name : 'Upload Brand Logo (optional)' }}</strong>
+              <span>JPG, PNG, or WEBP (max 5 MB)</span>
+              <input
+                id="brand_logo_input"
+                type="file"
+                accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+                (change)="onLogoSelected($event)"
+              />
+            </label>
+          }
+
+          <div class="form-field">
+            <label for="description">Description</label>
+            <textarea id="description" rows="3" formControlName="description" placeholder="Brand details or product lines..."></textarea>
+          </div>
+
+          <label class="toggle-field" for="is_active">
+            <input id="is_active" type="checkbox" formControlName="is_active" />
+            <span>Active</span>
+          </label>
+
+          <footer class="drawer-footer">
+            <button type="button" class="btn-secondary" (click)="closeDrawer()">
+              {{ drawerMode() === 'view' ? 'Close' : 'Cancel' }}
+            </button>
+            @if (drawerMode() !== 'view') {
+              <button type="submit" class="btn-primary" [disabled]="form.invalid || saving()">
+                {{ saving() ? 'Saving...' : 'Save Brand' }}
+              </button>
+            }
+          </footer>
+        </form>
+      </aside>
+    </div>
+  }
+
+  <app-confirm-dialog
+    [open]="deleteDialogOpen()"
+    title="Delete Brand"
+    [message]="
+      brandToDelete()
+        ? 'Delete brand &quot;' + brandToDelete()!.brand_name + '&quot;? This action cannot be undone.'
+        : 'Are you sure you want to delete this brand?'
+    "
+    [loading]="deleting()"
+    [errorMessage]="deleteError()"
+    (cancelled)="cancelDelete()"
+    (confirmed)="executeDelete()"
+  />
+</div>
